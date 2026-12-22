@@ -1,0 +1,50 @@
+package it.mauronofrio.modwatch.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MessagesTest {
+    @Test
+    fun plainTextIsQuoted() = assertEquals("\"ciao\"", jsString("ciao"))
+
+    @Test
+    fun quotesBackslashesAndNewlinesAreEscaped() =
+        assertEquals("\"a\\\"b\\\\c\\nd\"", jsString("a\"b\\c\nd"))
+
+    @Test
+    fun dleIsEscapedSoItCannotStartACommand() = assertEquals("\"\\x10\"", jsString("\u0010"))
+
+    @Test
+    fun utf8LeadBytesAreEscaped() = assertEquals("\"\\xe9\"", jsString("é"))
+
+    @Test
+    fun charactersBeyondLatin1BecomeUnicodeEscapes() =
+        assertEquals("\"\\ud83d\\ude00\"", jsString("😀"))
+
+    @Test
+    fun gbKeepsOrderAndDropsNulls() =
+        assertEquals("GB({t:\"notify\",id:5})", gb(linkedMapOf("t" to "notify", "id" to 5, "body" to null)))
+
+    @Test
+    fun gbWritesBooleans() = assertEquals("GB({t:\"x\",on:true})", gb(linkedMapOf("t" to "x", "on" to true)))
+
+    @Test
+    fun setTimeSendsWholeSecondsAndTimezone() =
+        assertTrue(setTime(1_700_000_000_500, 1.0).startsWith("setTime(1700000000);E.setTimeZone(1.0);"))
+
+    @Test
+    fun statusMessage() = assertEquals(WatchMessage.Status(87, true), parseLine("{\"t\":\"status\",\"bat\":87,\"chg\":1}"))
+
+    @Test
+    fun versionMessage() = assertEquals(WatchMessage.Version("2v29"), parseLine("{\"t\":\"ver\",\"fw\":\"2v29\",\"hw\":2}"))
+
+    @Test
+    fun otherMessagesKeepTheirType() = assertEquals(WatchMessage.Other("music"), parseLine("{\"t\":\"music\",\"n\":\"play\"}"))
+
+    @Test
+    fun consoleNoiseIsIgnored() {
+        for (l in listOf(">", "=undefined", "{rotto", "", "{\"n\":1}")) assertNull(l, parseLine(l))
+    }
+}
