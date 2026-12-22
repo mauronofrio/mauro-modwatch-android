@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,7 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -81,6 +85,8 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
     }
     // Schede: 0 tutte, 1 attive, 2 disattivate. La ricerca vale dentro la scheda scelta
     var tab by remember { mutableIntStateOf(0) }
+    val haptic = LocalHapticFeedback.current
+    var askAll by remember { mutableStateOf<Boolean?>(null) }      // conferma per Attiva (true) / Disattiva (false) tutte
     val active = apps.filter { w.appOn(it.pkg) }
     val inactive = apps.filter { !w.appOn(it.pkg) }
     val shown = listOf(apps, active, inactive)[tab].filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
@@ -131,9 +137,9 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = { change { Watches.setAll(it, address, apps.map { a -> a.pkg }, true) } },
+                    OutlinedButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); askAll = true },
                         enabled = apps.isNotEmpty(), modifier = Modifier.weight(1f)) { Text("Attiva tutte") }
-                    OutlinedButton(onClick = { change { Watches.setAll(it, address, apps.map { a -> a.pkg }, false) } },
+                    OutlinedButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); askAll = false },
                         enabled = apps.isNotEmpty(), modifier = Modifier.weight(1f)) { Text("Disattiva tutte") }
                 }
                 Spacer(Modifier.size(6.dp))
@@ -171,5 +177,26 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    askAll?.let { all ->
+        AlertDialog(
+            onDismissRequest = { askAll = null },
+            title = { Text(if (all) "Attivare tutte le app?" else "Disattivare tutte le app?") },
+            text = {
+                Text(
+                    if (all) "Su ${w.name} arriveranno le notifiche di tutte le ${apps.size} app del telefono."
+                    else "Su ${w.name} non arriverà nessuna notifica finché non accendi qualche app."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    change { Watches.setAll(it, address, apps.map { a -> a.pkg }, all) }
+                    askAll = null
+                }) { Text(if (all) "Attiva tutte" else "Disattiva tutte") }
+            },
+            dismissButton = { TextButton(onClick = { askAll = null }) { Text("Annulla") } }
+        )
     }
 }
