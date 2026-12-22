@@ -3,7 +3,10 @@ package it.mauronofrio.modwatch.ui
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,20 +66,35 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
     var error by remember { mutableStateOf<String?>(null) }
     LifecycleResumeEffect(Unit) { watches = WatchStore.all(ctx); onPauseOrDispose {} }
 
+    // Bluetooth acceso o spento, aggiornato appena cambia
+    val adapter = remember { ctx.getSystemService(BluetoothManager::class.java)?.adapter }
+    var btOn by remember { mutableStateOf(adapter?.isEnabled == true) }
+    DisposableEffect(Unit) {
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) { btOn = adapter?.isEnabled == true }
+        }
+        ctx.registerReceiver(r, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), Context.RECEIVER_NOT_EXPORTED)
+        onDispose { ctx.unregisterReceiver(r) }
+    }
+
     fun pair() = pairing.start { ok ->
         watches = WatchStore.all(ctx)
         error = if (ok) null else "Abbinamento non riuscito. Riprova vicino all'orologio, con il Bluetooth acceso."
     }
     // Con il Bluetooth spento si chiede di accenderlo, poi si cerca l'orologio
+    var pairAfterBt by remember { mutableStateOf(false) }
     val enableBt = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        if (r.resultCode == android.app.Activity.RESULT_OK) pair() else error = "Accendi il Bluetooth per abbinare l'orologio."
+        if (r.resultCode != android.app.Activity.RESULT_OK) { if (pairAfterBt) error = "Accendi il Bluetooth per abbinare l'orologio." }
+        else if (pairAfterBt) pair()
+        pairAfterBt = false
     }
     fun pairWithBluetooth() {
         val on = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
-        if (on) pair() else enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        if (on) pair() else { pairAfterBt = true; enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) }
     }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r[Manifest.permission.BLUETOOTH_CONNECT] == true) pairWithBluetooth()
+        if (r[Manifest.permission.BLUETOOTH_CONNECT] == true && !btOn) enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        else if (r[Manifest.permission.BLUETOOTH_CONNECT] == true) pairWithBluetooth()
         else error = "Senza il permesso per i dispositivi nelle vicinanze l'app non può parlare con l'orologio."
     }
     fun add() {
@@ -89,7 +108,13 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         TopBar("Mauro ModWatch") { IconButton(onClick = onSettings) { IconRes(R.drawable.ic_gear, "Impostazioni") } }
-        if (watches.isEmpty()) {
+        if (!btOn) {
+            BluetoothOff(onEnable = {
+                if (ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
+                    enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                else permissions.launch(PERMISSIONS)
+            })
+        } else if (watches.isEmpty()) {
             Empty(onPair = ::add)
         } else {
             watches.forEach { w -> WatchCard(w, states[w.address]) { onOpen(w.address) } }
@@ -108,6 +133,17 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 }
+
+@Composable
+private fun BluetoothOff(onEnable: () -> Unit) =
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Il Bluetooth è spento", style = MaterialTheme.typography.titleLarge)
+            Text("Gli orologi si collegano con il Bluetooth: accendilo per vederli e ricevere notifiche e chiamate.",
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Button(onClick = onEnable) { Text("Attiva Bluetooth") }
+        }
+    }
 
 @Composable
 private fun Empty(onPair: () -> Unit) =
