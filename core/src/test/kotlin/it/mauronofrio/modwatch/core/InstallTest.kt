@@ -80,4 +80,31 @@ class InstallTest {
         }
         return out.toByteArray()
     }
+
+    @Test
+    fun base64CommandsAndFilePacks() {
+        val data = ByteArray(1000) { (it * 7).toByte() }
+        val c = writeCommandsBase64("mwfont.16", data)
+        assertEquals(2, c.size)
+        assertTrue(c[0].startsWith("require(\"Storage\").write(\"mwfont.16\",atob(\""))
+        assertTrue(c[0].endsWith("\"),0,1000)"))
+        assertTrue(c[1].endsWith("\"),768)"))
+        val b64 = c[1].substringAfter("atob(\"").substringBefore("\")")
+        assertTrue(java.util.Base64.getDecoder().decode(b64).contentEquals(data.copyOfRange(768, 1000)))
+
+        fun rec(n: String, d: ByteArray) = byteArrayOf(n.length.toByte()) + n.toByteArray() +
+            byteArrayOf(d.size.toByte(), (d.size shr 8).toByte(), 0, 0) + d
+        val files = unpackFiles(rec("mwfont.json", "{}".toByteArray()) + rec("mwfont.12w", ByteArray(300) { 5 }))
+        assertEquals(listOf("mwfont.json", "mwfont.12w"), files.keys.toList())
+        assertEquals(300, files["mwfont.12w"]!!.size)
+        assertEquals("{}", String(files["mwfont.json"]!!))
+    }
+
+    @Test
+    fun manifestWithFonts() {
+        val r = parseManifest("""{"app":"mauro-modwatch","version":"1.5.0","start":"a","files":[],
+            "fonts":[{"id":"tondo","name":"Arrotondato","asset":"font-tondo.bin","size":10,"sha256":"ab"}]}""")!!
+        assertEquals("Arrotondato", r.fonts.single().name)
+        assertEquals(0, parseManifest("""{"app":"mauro-modwatch","version":"1.4.0","start":"a","files":[]}""")!!.fonts.size)
+    }
 }

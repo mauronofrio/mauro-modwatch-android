@@ -79,6 +79,18 @@ object Updater {
         dir
     }
 
+    /** Il pacchetto di un font, scaricato una volta e verificato (dimensione e SHA-256). */
+    suspend fun font(ctx: android.content.Context, a: Available, f: it.mauronofrio.modwatch.core.FontFile): ByteArray = withContext(Dispatchers.IO) {
+        val file = java.io.File(ctx.filesDir, "fonts/${f.sha256}.bin")
+        if (file.length() == f.size.toLong()) return@withContext file.readBytes()
+        val data = get(a.urls[f.asset] ?: error("Manca il file ${f.asset}"))
+        val sha = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+        check(data.size == f.size && sha == f.sha256) { "${f.name}: file scaricato diverso da quello pubblicato" }
+        file.parentFile?.mkdirs()
+        file.writeBytes(data)
+        data
+    }
+
     private fun get(url: String): ByteArray {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000

@@ -71,6 +71,7 @@
             <intent-filter>
                 <action android:name="it.mauronofrio.modwatch.PAUSE" />
                 <action android:name="it.mauronofrio.modwatch.RESUME" />
+                <action android:name="it.mauronofrio.modwatch.TEST_NOTIFY" />
             </intent-filter>
         </receiver>
         <receiver

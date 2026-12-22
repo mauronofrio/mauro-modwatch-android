@@ -25,9 +25,14 @@ data class ReleaseFile(val name: String, val size: Int, val sha256: String)
 @Serializable
 data class EditorFile(val name: String, val asset: String, val size: Int, val sha256: String)
 
-/** modwatch-release.json: la versione, i file da installare e quelli dell'editor, con le impronte per verificarli. */
+/** Un font per l'orologio: [asset] è il pacchetto dei suoi file (vedi [unpackFiles]). */
 @Serializable
-data class Release(val app: String, val version: String, val start: String, val files: List<ReleaseFile>, val editor: List<EditorFile> = emptyList())
+data class FontFile(val id: String, val name: String, val asset: String, val size: Int, val sha256: String)
+
+/** modwatch-release.json: la versione, i file da installare, quelli dell'editor e i font, con le impronte per verificarli. */
+@Serializable
+data class Release(val app: String, val version: String, val start: String, val files: List<ReleaseFile>,
+                   val editor: List<EditorFile> = emptyList(), val fonts: List<FontFile> = emptyList())
 
 private val lenient = Json { ignoreUnknownKeys = true }
 
@@ -51,6 +56,35 @@ fun writeCommands(name: String, data: ByteArray, chunk: Int = 768): List<String>
         }
         "require(\"Storage\").write($q,\"$txt\",$off${if (off == 0) "," + data.size else ""})"
     }
+}
+
+/**
+ * Come [writeCommands], ma in base64 (atob): per i dati binari, come i font, è un terzo più lungo invece
+ * che quattro volte.
+ */
+fun writeCommandsBase64(name: String, data: ByteArray, chunk: Int = 768): List<String> {
+    val q = jsString(name)
+    if (data.isEmpty()) return listOf("require(\"Storage\").write($q,\"\",0,0)")
+    return (data.indices step chunk).map { off ->
+        val b64 = java.util.Base64.getEncoder().encodeToString(data.copyOfRange(off, minOf(off + chunk, data.size)))
+        "require(\"Storage\").write($q,atob(\"$b64\"),$off${if (off == 0) "," + data.size else ""})"
+    }
+}
+
+/** Un pacchetto di file (i font): per ognuno 1 byte lunghezza del nome, il nome, 4 byte lunghezza (little endian), i dati. */
+fun unpackFiles(pack: ByteArray): Map<String, ByteArray> {
+    val out = LinkedHashMap<String, ByteArray>()
+    var o = 0
+    while (o < pack.size) {
+        val n = pack[o].toInt() and 255
+        val name = String(pack, o + 1, n, Charsets.ISO_8859_1)
+        var len = 0
+        for (i in 3 downTo 0) len = len shl 8 or (pack[o + 1 + n + i].toInt() and 255)
+        require(o + 5 + n + len <= pack.size) { "pacchetto troncato" }
+        out[name] = pack.copyOfRange(o + 5 + n, o + 5 + n + len)
+        o += 5 + n + len
+    }
+    return out
 }
 
 fun crc32(data: ByteArray): Long = CRC32().apply { update(data) }.value

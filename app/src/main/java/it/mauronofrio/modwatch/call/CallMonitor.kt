@@ -1,5 +1,6 @@
 package it.mauronofrio.modwatch.call
 
+import it.mauronofrio.modwatch.link.EmojiText
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PendingIntent
@@ -130,7 +131,7 @@ object CallMonitor {
     /** Agli orologi attivi che vogliono la chiamata: di serie quelli con le chiamate telefoniche accese. */
     private fun send(m: Map<String, Any?>?, wants: (WatchInfo) -> Boolean = { it.calls }) {
         if (m == null) return
-        val js = gb(m)
-        WatchStore.all(app).filter { it.enabled && wants(it) }.forEach { WatchHub.sendTo(it.address, js) }
+        val cmds = EmojiText.commands(m)
+        WatchStore.all(app).filter { it.enabled && wants(it) }.forEach { w -> cmds.forEach { WatchHub.sendTo(w.address, it) } }
     }
 }

@@ -1,5 +1,6 @@
 package it.mauronofrio.modwatch.notify
 
+import it.mauronofrio.modwatch.link.EmojiText
 import android.app.KeyguardManager
 import android.app.Notification
 import android.os.PowerManager
@@ -86,7 +87,7 @@ class NotifListener : NotificationListenerService() {
             groupSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             category = n.category,
         )
-        relay.posted(phone) { true }?.let { m -> val js = gb(m); watches.forEach { WatchHub.sendTo(it.address, js) } }
+        relay.posted(phone) { true }?.let { m -> val cmds = EmojiText.commands(m); watches.forEach { w -> cmds.forEach { WatchHub.sendTo(w.address, it) } } }
     }
 
     /** Bloccato o con lo schermo spento: chi non sta usando il telefono. */

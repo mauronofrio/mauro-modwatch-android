@@ -112,6 +112,7 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
         // Lingua di ModWatch (i suoi testi; il firmware del Bangle resta com'è) e comandi dell'orologio
         if (connected && installed != null) {
             LanguageItem(address)
+            FontItem(address)
             Item("Avvia Mauro ModWatch", "Se sull'orologio c'è un'altra schermata", onClick = {
                 WatchHub.sendTo(address, "load(\"modwatch.app.js\")"); notice = "Mauro ModWatch avviato."
             }) { Chevron() }

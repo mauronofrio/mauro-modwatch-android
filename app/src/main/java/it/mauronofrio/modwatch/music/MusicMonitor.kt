@@ -1,5 +1,6 @@
 package it.mauronofrio.modwatch.music
 
+import it.mauronofrio.modwatch.link.EmojiText
 import android.content.ComponentName
 import android.content.Context
 import android.media.AudioManager
@@ -64,14 +65,15 @@ object MusicMonitor {
 
     private fun sendInfo() {
         val m = controller?.metadata ?: return
-        val js = gb(linkedMapOf(
+        val cmds = EmojiText.commands(linkedMapOf(
             "t" to "musicinfo",
             "track" to m.getString(MediaMetadata.METADATA_KEY_TITLE),
             "artist" to (m.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)),
             "album" to m.getString(MediaMetadata.METADATA_KEY_ALBUM),
             "dur" to m.getLong(MediaMetadata.METADATA_KEY_DURATION).takeIf { it > 0 }?.div(1000),
         ))
-        if (js != lastInfo) { lastInfo = js; WatchHub.send(js) }
+        val js = cmds.joinToString("\n")
+        if (js != lastInfo) { lastInfo = js; cmds.forEach { WatchHub.send(it) } }
     }
 
     private fun sendState() {
