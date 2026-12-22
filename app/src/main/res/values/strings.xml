@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">ModWatch</string>
+    <string name="channel_link">Collegamento con l\'orologio</string>
+    <string name="link_connected">Collegato all\'orologio</string>
+    <string name="link_waiting">In attesa dell\'orologio</string>
 </resources>
