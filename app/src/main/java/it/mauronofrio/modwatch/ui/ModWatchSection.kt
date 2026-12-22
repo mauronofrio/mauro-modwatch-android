@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +27,11 @@ import it.mauronofrio.modwatch.core.isNewer
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.update.Installer
 import it.mauronofrio.modwatch.update.Updater
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import it.mauronofrio.modwatch.core.requestStatus
+import java.text.DateFormat
+import java.util.Date
 
 /** C'è una versione di ModWatch più recente di quella installata? (null se non si sa ancora) */
 fun updateFor(installed: String?, check: Updater.Check): String? =
@@ -38,6 +44,17 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
     val check by Updater.check.collectAsStateWithLifecycle()
     var progress by remember { mutableStateOf<Pair<Float, String>?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
+    var verifying by remember { mutableStateOf(false) }
+    var verifiedAt by remember { mutableStateOf<Long?>(null) }
+    // Tocco sulla voce: si richiede la versione all'orologio e si ricontrolla subito su GitHub
+    fun verify() = scope.launch {
+        verifying = true
+        WatchHub.sendTo(address, requestStatus())
+        Updater.refresh(force = true)
+        delay(800)                               // la risposta dell'orologio arriva intanto
+        verifying = false
+        verifiedAt = System.currentTimeMillis()
+    }
     LaunchedEffect(Unit) { Updater.refresh() }
 
     val update = updateFor(installed, check)
@@ -45,15 +62,16 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
         Item(
             if (installed != null) "Mauro ModWatch $installed" else "Mauro ModWatch",
             when {
+                verifying -> "Verifico…"
                 installed == null && !connected -> "La versione si vede quando l'orologio è collegato"
                 update != null && installed == null -> "Non installato · ultima versione $update"
                 update != null -> "Aggiornamento disponibile: $update"
                 check is Updater.Check.Checking -> "Controllo gli aggiornamenti…"
                 check is Updater.Check.Failed -> "Impossibile controllare gli aggiornamenti: tocca per riprovare"
                 else -> "Aggiornato"
-            },
-            onClick = if (check is Updater.Check.Failed) ({ scope.launch { Updater.refresh(force = true) } }) else null
-        )
+            } + (verifiedAt?.takeIf { !verifying }?.let { " · verificato alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) } ?: ""),
+            onClick = { if (!verifying) verify() }
+        ) { if (verifying) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
         val a = (check as? Updater.Check.Found)?.available
         if (update != null && a != null && connected) Button(
             onClick = {
