@@ -1,6 +1,9 @@
 package it.mauronofrio.modwatch.ui
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,8 +62,17 @@ fun HomeScreen(pairing: Pairing) {
         paired = ok
         error = if (ok) null else "Abbinamento non riuscito. Riprova vicino all'orologio, con il Bluetooth acceso."
     }
+    // Con il Bluetooth spento si chiede di accenderlo, poi si cerca l'orologio
+    val enableBt = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == android.app.Activity.RESULT_OK) pair()
+        else error = "Accendi il Bluetooth per abbinare l'orologio."
+    }
+    fun pairWithBluetooth() {
+        val on = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
+        if (on) pair() else enableBt.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+    }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r[Manifest.permission.BLUETOOTH_CONNECT] == true) pair()
+        if (r[Manifest.permission.BLUETOOTH_CONNECT] == true) pairWithBluetooth()
         else error = "Senza il permesso per i dispositivi nelle vicinanze l'app non può parlare con l'orologio."
     }
 
@@ -80,7 +92,7 @@ fun HomeScreen(pairing: Pairing) {
                     )
                     Button(onClick = {
                         val missing = PERMISSIONS.filter { ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-                        if (missing.isEmpty()) pair() else permissions.launch(missing.toTypedArray())
+                        if (missing.isEmpty()) pairWithBluetooth() else permissions.launch(missing.toTypedArray())
                     }) { Text("Abbina orologio") }
                 }
             }

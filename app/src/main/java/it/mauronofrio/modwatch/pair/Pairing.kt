@@ -15,6 +15,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.IntentSender
 import android.os.Build
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +62,14 @@ class Pairing(private val activity: ComponentActivity) {
             .setDeviceProfile(AssociationRequest.DEVICE_PROFILE_WATCH)
             .build()
         val open = { sender: IntentSender -> chooser.launch(IntentSenderRequest.Builder(sender).build()) }
+        // Un rifiuto del sistema non deve chiudere l'app: diventa "abbinamento non riuscito"
+        runCatching { associate(request, open) }.onFailure {
+            Log.e("Pairing", "Associazione rifiutata", it)
+            onDone(false)
+        }
+    }
+
+    private fun associate(request: AssociationRequest, open: (IntentSender) -> Unit) {
         if (Build.VERSION.SDK_INT >= 33) {
             cdm.associate(request, activity.mainExecutor, object : CompanionDeviceManager.Callback() {
                 override fun onAssociationPending(sender: IntentSender) = open(sender)
