@@ -88,7 +88,7 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
             .verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        TopBar("ModWatch") { IconButton(onClick = onSettings) { IconRes(R.drawable.ic_gear, "Impostazioni") } }
+        TopBar("Mauro ModWatch") { IconButton(onClick = onSettings) { IconRes(R.drawable.ic_gear, "Impostazioni") } }
         if (watches.isEmpty()) {
             Empty(onPair = ::add)
         } else {
