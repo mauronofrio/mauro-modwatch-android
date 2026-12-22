@@ -130,6 +130,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                     if (v && !CallMonitor.hasPermissions(ctx)) phonePermission.launch(CallMonitor.PERMISSIONS)
                 })
             }
+            if (w.calls && on) Item("Chiamata di prova", "Squilla sull'orologio: prova Rifiuta", onClick = { CallMonitor.test(ctx, address) }) { Chevron() }
             Item(
                 "Notifiche",
                 when {

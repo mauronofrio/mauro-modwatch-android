@@ -7,7 +7,10 @@ import android.content.pm.PackageManager
 import android.telecom.TelecomManager
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import android.widget.Toast
 import it.mauronofrio.modwatch.WatchStore
 import it.mauronofrio.modwatch.core.CallRelay
 import it.mauronofrio.modwatch.core.gb
@@ -56,9 +59,33 @@ object CallMonitor {
         if (::app.isInitialized) send(relay.name(name))
     }
 
+    // Chiamata di prova: solo verso un orologio, senza toccare il telefono
+    @Volatile private var testing: String? = null
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** Una chiamata finta verso un orologio: si chiude da sola dopo 30 s o con Rifiuta. */
+    fun test(ctx: Context, address: String) {
+        app = ctx.applicationContext
+        testing = address
+        WatchHub.sendTo(address, gb(linkedMapOf("t" to "call", "cmd" to "incoming", "name" to "Chiamata di prova", "number" to "")))
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({ endTest() }, 30_000)
+    }
+
+    private fun endTest() {
+        testing?.let { WatchHub.sendTo(it, gb(linkedMapOf("t" to "call", "cmd" to "end"))) }
+        testing = null
+    }
+
     /** "Rifiuta" toccato sull'orologio. */
     @SuppressLint("MissingPermission")
     fun reject(ctx: Context) {
+        if (testing != null) {
+            handler.removeCallbacksAndMessages(null)
+            testing = null
+            handler.post { Toast.makeText(ctx.applicationContext, "Chiamata di prova rifiutata dall'orologio: funziona", Toast.LENGTH_LONG).show() }
+            return
+        }
         if (ctx.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) return
         @Suppress("DEPRECATION")   // endCall è deprecato per le app normali, ma resta l'unico modo per un accessorio
         runCatching { ctx.getSystemService(TelecomManager::class.java).endCall() }.onFailure { Log.w("CallMonitor", "Rifiuto non riuscito", it) }
