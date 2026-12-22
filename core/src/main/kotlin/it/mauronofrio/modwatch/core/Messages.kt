@@ -62,13 +62,20 @@ fun setTime(epochMs: Long, tzHours: Double): String =
  * il telefono sia pronto ad ascoltare: così arrivano sempre, appena il canale è aperto.
  */
 fun requestStatus(): String =
-    "Bluetooth.println(JSON.stringify({t:\"ver\",fw:process.env.VERSION,hw:process.env.HWVERSION}));" +
+    "Bluetooth.println(JSON.stringify({t:\"ver\",fw:process.env.VERSION,hw:process.env.HWVERSION," +
+        "mw:(require(\"Storage\").readJSON(\"modwatch.info\",1)||{}).version}));" +
         "Bluetooth.println(JSON.stringify({t:\"status\",bat:E.getBattery(),chg:Bangle.isCharging()?1:0}));"
+
+/** Una domanda all'orologio: risponde con {t:"mwr",id,v} (vedi [WatchMessage.Reply]). */
+fun query(id: Int, expr: String) = "Bluetooth.println(JSON.stringify({t:\"mwr\",id:$id,v:($expr)}))"
 
 /** Un messaggio arrivato dall'orologio. */
 sealed interface WatchMessage {
     data class Status(val battery: Int, val charging: Boolean) : WatchMessage
-    data class Version(val firmware: String) : WatchMessage
+    /** Firmware e versione di ModWatch installata (null se non c'è). */
+    data class Version(val firmware: String, val modwatch: String? = null) : WatchMessage
+    /** La risposta a una domanda ([query]): il valore come testo JSON, null se non c'è. */
+    data class Reply(val id: Int, val value: String?) : WatchMessage
     /** Un comando per la chiamata dall'orologio, per esempio "REJECT". */
     data class Call(val action: String) : WatchMessage
     data class Other(val type: String) : WatchMessage
@@ -88,8 +95,9 @@ fun parseLine(line: String): WatchMessage? {
             val chg = o["chg"] as? JsonPrimitive
             WatchMessage.Status(bat, chg?.booleanOrNull ?: (chg?.intOrNull == 1))
         }
-        "ver" -> WatchMessage.Version(str("fw") ?: return null)
+        "ver" -> WatchMessage.Version(str("fw") ?: return null, str("mw"))
         "call" -> WatchMessage.Call(str("n") ?: return null)
+        "mwr" -> WatchMessage.Reply((o["id"] as? JsonPrimitive)?.intOrNull ?: return null, o["v"]?.toString())
         else -> WatchMessage.Other(type)
     }
 }
