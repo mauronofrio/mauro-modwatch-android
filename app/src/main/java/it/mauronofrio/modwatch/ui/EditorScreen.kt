@@ -3,6 +3,7 @@ package it.mauronofrio.modwatch.ui
 import android.annotation.SuppressLint
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,7 +50,7 @@ fun EditorScreen(address: String, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
-        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp)) { TopBar("Quadranti e lingua", onBack = onBack) }
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp)) { TopBar("Quadranti", onBack = onBack) }
         val d = dir
         when {
             error != null -> Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(20.dp))
@@ -60,6 +61,12 @@ fun EditorScreen(address: String, onBack: () -> Unit) {
                     settings.domStorageEnabled = true          // l'editor tiene i quadranti in localStorage
                     settings.allowFileAccess = true
                     addJavascriptInterface(Bridge(this, address), "ModWatchApp")
+                    // La lingua si sceglie nell'app (Orologio > Lingua): la scheda dell'editor non serve
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView, url: String?) {
+                            view.evaluateJavascript("document.getElementById('t-lang').hidden=true", null)
+                        }
+                    }
                     loadUrl(File(d, "index.html").toURI().toString())
                 }
             })

@@ -103,6 +103,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
 
         Section("Orologio") {
             Item("Nome", w.name, onClick = { renaming = true }) { Chevron() }
+            if (on) LanguageItem(address)
             Item("Collegamento attivo", if (w.enabled) "Si collega appena è a portata" else "Resta in elenco ma non si collega") {
                 Switch(checked = w.enabled, onCheckedChange = { v ->
                     WatchStore.update(ctx) { Watches.setEnabled(it, address, v) }
@@ -146,7 +147,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                 },
                 onClick = onAppCalls
             ) { Chevron() }
-            if (on) Item("Quadranti e lingua", "Crea, modifica e scegli i quadranti; lingua dell'orologio", onClick = onEditor) { Chevron() }
+            if (on) Item("Quadranti", "Crea, modifica e scegli i quadranti", onClick = onEditor) { Chevron() }
             // Il Bangle.js 2 non ha altoparlante: per farsi trovare vibra e accende lo schermo
             if (on) Item(if (ringing) "Ferma la ricerca" else "Trova l'orologio",
                 if (ringing) "Sta vibrando: tocca per fermarlo" else "Vibra e accende lo schermo finché non lo fermi",
