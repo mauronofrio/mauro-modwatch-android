@@ -25,7 +25,12 @@ import it.mauronofrio.modwatch.core.command
 import it.mauronofrio.modwatch.core.parseLine
 import it.mauronofrio.modwatch.core.requestStatus
 import it.mauronofrio.modwatch.core.setTime
+import it.mauronofrio.modwatch.core.query
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeout
 import java.util.TimeZone
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.UUID
 
 /**
@@ -63,9 +68,35 @@ class WatchLink(private val context: Context, private val address: String) {
         thread.quitSafely()
     }
 
-    fun send(js: String) = h.post {
+    /** Un comando per l'orologio. Durante un'installazione si scarta: ModWatch è fermo. */
+    fun send(js: String) {
+        if (!installing) sendNow(js)
+    }
+
+    private fun sendNow(js: String) = h.post {
         queue.add(chunks(command(js), packetSize))
         pump()
+    }
+
+    // --- Domande con risposta e installazione (vedi Installer) ---
+    @Volatile var installing = false
+    private val waiting = ConcurrentHashMap<Int, CompletableDeferred<String?>>()
+    private val nextId = AtomicInteger(1)
+
+    /** Comando dell'installazione: passa anche quando gli altri sono fermi. */
+    internal fun sendInstall(js: String) = sendNow(js)
+
+    /** Chiede all'orologio il valore di un'espressione e ne aspetta la risposta (testo JSON). */
+    suspend fun ask(expr: String, timeoutMs: Long = 15_000): String? {
+        val id = nextId.getAndIncrement()
+        val d = CompletableDeferred<String?>()
+        waiting[id] = d
+        sendNow(query(id, expr))
+        try {
+            return withTimeout(timeoutMs) { d.await() }
+        } finally {
+            waiting.remove(id)
+        }
     }
 
     private fun connect() {
@@ -83,6 +114,9 @@ class WatchLink(private val context: Context, private val address: String) {
     }
 
     private fun reset() {
+        // Le domande in attesa non avranno risposta: chi aspetta lo sa subito
+        waiting.values.forEach { it.completeExceptionally(IllegalStateException("Orologio scollegato")) }
+        waiting.clear()
         ready = false
         writing = false
         rx = null
@@ -126,7 +160,8 @@ class WatchLink(private val context: Context, private val address: String) {
         }
         for (line in r.lines) when (val m = parseLine(line)) {
             is WatchMessage.Status -> WatchHub.update(address) { it.copy(battery = m.battery, charging = m.charging) }
-            is WatchMessage.Version -> WatchHub.update(address) { it.copy(firmware = m.firmware) }
+            is WatchMessage.Version -> WatchHub.update(address) { it.copy(firmware = m.firmware, modwatch = m.modwatch) }
+            is WatchMessage.Reply -> waiting.remove(m.id)?.complete(m.value)
             is WatchMessage.Call -> if (m.action == "REJECT") CallMonitor.reject(context)
             else -> {}
         }

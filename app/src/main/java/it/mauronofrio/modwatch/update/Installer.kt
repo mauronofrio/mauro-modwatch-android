@@ -1,0 +1,64 @@
+package it.mauronofrio.modwatch.update
+
+import it.mauronofrio.modwatch.core.crc32
+import it.mauronofrio.modwatch.core.crcQuery
+import it.mauronofrio.modwatch.core.requestStatus
+import it.mauronofrio.modwatch.core.setTime
+import it.mauronofrio.modwatch.core.writeCommands
+import it.mauronofrio.modwatch.link.WatchLink
+import kotlinx.coroutines.delay
+import java.util.TimeZone
+
+/**
+ * Installa ModWatch su un orologio collegato, come lo strumento del PC (tools/watch.py push):
+ * ferma ciò che gira, scrive solo i file cambiati verificandoli con il CRC, rigenera il codice
+ * di avvio e avvia l'app. Intanto le notifiche e i comandi normali per quell'orologio si scartano.
+ */
+object Installer {
+    suspend fun install(link: WatchLink, files: Map<String, ByteArray>, start: String, progress: (Float, String) -> Unit) {
+        link.installing = true
+        try {
+            progress(0f, "Fermo ModWatch")
+            link.sendInstall("reset()")
+            delay(1500)
+            val now = System.currentTimeMillis()
+            link.sendInstall(setTime(now, TimeZone.getDefault().getOffset(now) / 3_600_000.0))
+            link.ask("1")
+            val total = files.values.sumOf { it.size }.coerceAtLeast(1)
+            var done = 0
+            var changed = false
+            for ((name, data) in files) {
+                val want = crc32(data)
+                val have = link.ask(crcQuery(name))?.toLongOrNull()?.let { it and 0xFFFFFFFFL }
+                if (have != want) {
+                    changed = true
+                    // Un controllo ogni 8 pezzi: così l'avanzamento è vero e la coda non si allunga troppo
+                    writeCommands(name, data).forEachIndexed { i, cmd ->
+                        link.sendInstall(cmd)
+                        if (i % 8 == 7) {
+                            link.ask("1", 30_000)
+                            progress((done + minOf(data.size, (i + 1) * 768)).toFloat() / total, "Scrivo $name")
+                        }
+                    }
+                    val check = link.ask(crcQuery(name), 30_000)?.toLongOrNull()?.let { it and 0xFFFFFFFFL }
+                    check(check == want) { "$name: scrittura non riuscita, riprova vicino all'orologio" }
+                }
+                done += data.size
+                progress(done.toFloat() / total, "Scritto $name")
+            }
+            if (changed) {
+                progress(1f, "Preparo l'avvio")
+                // Timer e gestori di chiusura del vecchio codice di avvio punterebbero a codice riscritto: via prima
+                link.sendInstall("E.removeAllListeners('kill');clearInterval();clearTimeout();eval(require('Storage').read('bootupdate.js'))")
+                delay(1000)
+                link.ask("1", 30_000)
+            }
+            progress(1f, "Avvio ModWatch")
+            link.sendInstall("load(${it.mauronofrio.modwatch.core.jsString(start)})")
+            delay(3000)
+        } finally {
+            link.installing = false
+        }
+        link.send(requestStatus())
+    }
+}

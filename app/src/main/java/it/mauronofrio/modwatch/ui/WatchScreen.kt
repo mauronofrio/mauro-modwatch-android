@@ -151,6 +151,8 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
             ) { Chevron() }
         }
 
+        ModWatchSection(address, s?.modwatch, on)
+
         if (on) Section("Dettagli") {
             s?.firmware?.let { Item("Firmware") { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             s?.timeSynced?.let {

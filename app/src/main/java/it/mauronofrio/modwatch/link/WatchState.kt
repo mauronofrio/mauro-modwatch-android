@@ -13,6 +13,7 @@ data class WatchState(
     val battery: Int? = null,
     val charging: Boolean = false,
     val firmware: String? = null,
+    val modwatch: String? = null,       // versione di ModWatch installata
     val timeSynced: Long? = null,
 )
 
