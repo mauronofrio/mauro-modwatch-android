@@ -19,13 +19,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -49,6 +53,7 @@ import kotlinx.coroutines.withContext
 private class PhoneApp(val pkg: String, val name: String, val icon: ImageBitmap, val seen: Boolean)
 
 /** Le notifiche di un orologio: accesso (di Android, unico per tutti), interruttore, app per app. */
+@OptIn(ExperimentalMaterial3Api::class)   // PrimaryTabRow: il componente ufficiale per le schede
 @Composable
 fun NotificationsScreen(address: String, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -74,7 +79,11 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
                 .sortedWith(compareBy({ !it.seen }, { it.name.lowercase() }))
         }
     }
-    val shown = apps.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+    // Schede: 0 tutte, 1 attive, 2 disattivate. La ricerca vale dentro la scheda scelta
+    var tab by remember { mutableIntStateOf(0) }
+    val active = apps.filter { it.pkg !in muted }
+    val inactive = apps.filter { it.pkg in muted }
+    val shown = listOf(apps, active, inactive)[tab].filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
 
     LazyColumn(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
@@ -115,7 +124,20 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
                     shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
             }
             item {
-                Text(if (apps.isEmpty()) "Carico le app…" else "Di serie arrivano da tutte le app: spegni quelle che non ti interessano.",
+                PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+                    listOf("Tutte" to apps.size, "Attive" to active.size, "Disattivate" to inactive.size).forEachIndexed { i, (label, n) ->
+                        Tab(selected = tab == i, onClick = { tab = i }, text = { Text(if (apps.isEmpty()) label else "$label ($n)") })
+                    }
+                }
+            }
+            item {
+                Text(when {
+                    apps.isEmpty() -> "Carico le app…"
+                    tab == 2 && inactive.isEmpty() -> "Nessuna app disattivata: le notifiche arrivano da tutte."
+                    shown.isEmpty() -> "Nessuna app trovata."
+                    tab == 0 -> "Di serie arrivano da tutte le app: spegni quelle che non ti interessano."
+                    else -> ""
+                },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp))
             }
