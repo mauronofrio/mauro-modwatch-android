@@ -88,7 +88,7 @@ fun StatusDot(color: Color) = Box(Modifier.size(10.dp).background(color, CircleS
 /** Barra in alto: titolo grande, freccia indietro facoltativa, un'azione facoltativa a destra. */
 @Composable
 fun TopBar(title: String, onBack: (() -> Unit)? = null, action: @Composable () -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             IconButton(onClick = onBack) { Icon(painterResource(it.mauronofrio.modwatch.R.drawable.ic_back), "Indietro") }
             Spacer(Modifier.width(4.dp))
