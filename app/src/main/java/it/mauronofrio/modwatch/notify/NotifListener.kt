@@ -2,10 +2,6 @@ package it.mauronofrio.modwatch.notify
 
 import android.app.KeyguardManager
 import android.app.Notification
-import android.app.RemoteInput
-import android.content.Intent
-import android.os.Bundle
-import android.util.Log
 import android.os.PowerManager
 import android.content.ComponentName
 import android.content.Context
@@ -32,9 +28,6 @@ import it.mauronofrio.modwatch.music.MusicMonitor
 class NotifListener : NotificationListenerService() {
     private lateinit var relay: NotificationRelay
 
-    // Il pulsante di risposta di ogni notifica (per chiave), per rispondere dall'orologio
-    private val replyActions = java.util.concurrent.ConcurrentHashMap<String, Notification.Action>()
-
     override fun onCreate() {
         super.onCreate()
         relay = NotificationRelay(packageName)
@@ -46,19 +39,11 @@ class NotifListener : NotificationListenerService() {
         super.onDestroy()
     }
 
-    /** Risposta o eliminazione dall'orologio [address] della notifica numero [id]. */
-    fun act(address: String, id: Int, action: String, msg: String?) {
+    /** Notifica numero [id] eliminata sull'orologio [address]: si cancella anche sul telefono, se quell'orologio lo vuole. */
+    fun act(address: String, id: Int, action: String) {
+        if (action != "DISMISS") return
         val key = relay.keyOf(id) ?: return
-        when (action) {
-            "REPLY" -> {
-                val a = replyActions[key] ?: return
-                val inputs = a.remoteInputs ?: return
-                val intent = Intent()
-                RemoteInput.addResultsToIntent(inputs, intent, Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, msg.orEmpty()) } })
-                runCatching { a.actionIntent.send(this, 0, intent) }.onFailure { Log.w("NotifListener", "Risposta non inviata", it) }
-            }
-            "DISMISS" -> if (WatchStore.get(this, address)?.dismissOnPhone != false) runCatching { cancelNotification(key) }
-        }
+        if (WatchStore.get(this, address)?.dismissOnPhone != false) runCatching { cancelNotification(key) }
     }
 
     override fun onListenerConnected() = MusicMonitor.start(this)
@@ -91,9 +76,6 @@ class NotifListener : NotificationListenerService() {
                 last.person?.name?.toString(), last.text?.toString())
             title = t; text = b
         }
-        // Pulsante di risposta: un'azione con testo libero (RemoteInput)
-        val reply = n.actions?.firstOrNull { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true }
-        if (reply != null) replyActions[sbn.key] = reply else replyActions.remove(sbn.key)
         val phone = PhoneNotification(
             key = sbn.key,
             pkg = sbn.packageName,
@@ -103,7 +85,6 @@ class NotifListener : NotificationListenerService() {
             ongoing = n.flags and Notification.FLAG_ONGOING_EVENT != 0,
             groupSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             category = n.category,
-            canReply = reply != null,
         )
         relay.posted(phone) { true }?.let { m -> val js = gb(m); watches.forEach { WatchHub.sendTo(it.address, js) } }
     }
@@ -113,7 +94,6 @@ class NotifListener : NotificationListenerService() {
         !getSystemService(PowerManager::class.java).isInteractive
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        replyActions.remove(sbn.key)
         if (sbn.notification.category == Notification.CATEGORY_CALL) CallMonitor.appCallRemoved(sbn.key)
         relay.removed(sbn.key)?.let { WatchHub.send(gb(it)) }
     }

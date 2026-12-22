@@ -5,7 +5,7 @@ L'app per il telefono di [mauro-modwatch](https://github.com/mauronofrio/mauro-m
 ## Cosa fa
 
 - **Orologi:** fino a 2 collegati insieme, abbinati con il codice, ricollegati appena sono a portata (Companion Device Manager); nome, collegamento attivo, dimentica.
-- **Notifiche** per orologio, app per app (di serie le più diffuse), solo con il telefono bloccato se si vuole; nei gruppi anche chi scrive; **risposte rapide** dall'orologio; eliminate sull'orologio, cancellate anche sul telefono.
+- **Notifiche** per orologio, app per app (di serie le più diffuse), solo con il telefono bloccato se si vuole; nei gruppi anche chi scrive; eliminate sull'orologio, cancellate anche sul telefono.
 - **Chiamate** telefoniche e delle app (WhatsApp, Telegram e le sue versioni, Instagram, Signal...), con Rifiuta dall'orologio.
 - **Musica** del telefono sull'orologio, con i comandi; **Trova** il telefono dall'orologio e l'orologio dall'app.
 - **Meteo** da Open-Meteo: posizione del telefono o città scelta.

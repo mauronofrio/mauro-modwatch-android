@@ -78,7 +78,7 @@ sealed interface WatchMessage {
     data class Reply(val id: Int, val value: String?) : WatchMessage
     /** Un comando per la chiamata dall'orologio, per esempio "REJECT". */
     data class Call(val action: String) : WatchMessage
-    /** Risposta o eliminazione di una notifica dall'orologio: action REPLY (con msg) o DISMISS. */
+    /** Azione su una notifica dall'orologio: DISMISS (eliminata). */
     data class NotifyAction(val id: Int, val action: String, val msg: String?) : WatchMessage
     /** L'orologio cerca il telefono (true) o smette (false). */
     data class FindPhone(val on: Boolean) : WatchMessage
