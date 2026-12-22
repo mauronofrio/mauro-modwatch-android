@@ -147,8 +147,9 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                 onClick = onAppCalls
             ) { Chevron() }
             if (on) Item("Quadranti e lingua", "Crea, modifica e scegli i quadranti; lingua dell'orologio", onClick = onEditor) { Chevron() }
-            if (on) Item(if (ringing) "Ferma il suono dell'orologio" else "Fai suonare l'orologio",
-                if (ringing) "Sta suonando: tocca per fermarlo" else "Per trovarlo: suona e vibra finché non lo fermi",
+            // Il Bangle.js 2 non ha altoparlante: per farsi trovare vibra e accende lo schermo
+            if (on) Item(if (ringing) "Ferma la ricerca" else "Trova l'orologio",
+                if (ringing) "Sta vibrando: tocca per fermarlo" else "Vibra e accende lo schermo finché non lo fermi",
                 onClick = {
                     ringing = !ringing
                     WatchHub.sendTo(address, gb(linkedMapOf("t" to "find", "n" to ringing)))
