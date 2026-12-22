@@ -3,6 +3,8 @@ package it.mauronofrio.modwatch.update
 import it.mauronofrio.modwatch.core.Release
 import it.mauronofrio.modwatch.core.parseManifest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -15,6 +17,24 @@ object Updater {
 
     /** L'ultima versione e gli indirizzi dei suoi file. */
     class Available(val release: Release, val urls: Map<String, String>)
+
+    /** Risultato dell'ultimo controllo, per tutta l'app (elenco degli orologi e schede). */
+    sealed interface Check {
+        data object Checking : Check
+        data class Found(val available: Available) : Check
+        data object Failed : Check
+    }
+    private val _check = MutableStateFlow<Check>(Check.Checking)
+    val check: StateFlow<Check> = _check
+    private var checkedAt = 0L
+
+    /** Controlla l'ultima versione, al massimo una volta l'ora (o subito con [force]). */
+    suspend fun refresh(force: Boolean = false) {
+        if (!force && _check.value is Check.Found && System.currentTimeMillis() - checkedAt < 3_600_000) return
+        _check.value = Check.Checking
+        _check.value = runCatching { Check.Found(latest()) }.getOrElse { Check.Failed }
+        checkedAt = System.currentTimeMillis()
+    }
 
     suspend fun latest(): Available = withContext(Dispatchers.IO) {
         val assets = JSONObject(String(get(LATEST))).getJSONArray("assets")

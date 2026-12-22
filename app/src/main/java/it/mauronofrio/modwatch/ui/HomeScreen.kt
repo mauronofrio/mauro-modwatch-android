@@ -26,12 +26,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,6 +57,7 @@ import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.link.WatchService
 import it.mauronofrio.modwatch.link.WatchState
 import it.mauronofrio.modwatch.pair.Pairing
+import it.mauronofrio.modwatch.update.Updater
 import java.text.DateFormat
 import java.util.Date
 
@@ -63,6 +67,8 @@ private val PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifes
 fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Unit) {
     val ctx = LocalContext.current
     val states by WatchHub.states.collectAsStateWithLifecycle()
+    val check by Updater.check.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { Updater.refresh() }
     var watches by remember { mutableStateOf(WatchStore.all(ctx)) }
     var error by remember { mutableStateOf<String?>(null) }
     LifecycleResumeEffect(Unit) { watches = WatchStore.all(ctx); onPauseOrDispose {} }
@@ -120,7 +126,7 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
         } else {
             watches.forEach { w ->
                 // Collegato: si aprono le opzioni. Scollegato: si prova a collegarlo (riaccendendo il collegamento se era spento)
-                WatchCard(w, states[w.address], onOptions = { onOpen(w.address) }) {
+                WatchCard(w, states[w.address], updateFor(states[w.address]?.modwatch, check), onOptions = { onOpen(w.address) }) {
                     if (states[w.address]?.connection == Connection.CONNECTED && w.enabled) onOpen(w.address)
                     else {
                         if (!w.enabled) {
@@ -175,7 +181,7 @@ private fun Empty(onPair: () -> Unit) =
 
 /** La scheda di un orologio: nome, stato, batteria grande con l'icona, dettagli in piccolo. */
 @Composable
-fun WatchCard(w: WatchInfo, s: WatchState?, onOptions: () -> Unit, onClick: () -> Unit) {
+fun WatchCard(w: WatchInfo, s: WatchState?, update: String?, onOptions: () -> Unit, onClick: () -> Unit) {
     val (label, dot) = statusOf(s, w.enabled)
     val on = w.enabled && s?.connection == Connection.CONNECTED
     Surface(
@@ -185,7 +191,11 @@ fun WatchCard(w: WatchInfo, s: WatchState?, onOptions: () -> Unit, onClick: () -
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(w.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(w.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                // Aggiornamento di ModWatch disponibile per questo orologio
+                if (update != null) Icon(painterResource(R.drawable.ic_update), "Aggiornamento disponibile: $update",
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp).size(22.dp))
+                Spacer(Modifier.weight(1f))
                 if (!on) IconButton(onClick = onOptions) { IconRes(R.drawable.ic_gear, "Opzioni di ${w.name}") }
                 if (on) s?.battery?.let { level ->
                     BatteryIcon(level, s.charging, 16.dp)
