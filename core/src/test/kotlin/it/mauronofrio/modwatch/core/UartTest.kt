@@ -60,12 +60,12 @@ class UartTest {
     fun queueHoldsPacketsWhilePaused() {
         val q = TxQueue()
         q.add(listOf(text("1"), text("2")))
-        q.pause()
-        assertNull(q.next())
+        q.pause(0)
+        assertNull(q.next(0))
         q.resume()
-        assertArrayEquals(text("1"), q.next())
-        assertArrayEquals(text("2"), q.next())
-        assertNull(q.next())
+        assertArrayEquals(text("1"), q.next(0))
+        assertArrayEquals(text("2"), q.next(0))
+        assertNull(q.next(0))
         assertTrue(q.isEmpty)
     }
 
@@ -73,10 +73,30 @@ class UartTest {
     fun clearAfterDisconnectLeavesNoPause() {
         val q = TxQueue()
         q.add(listOf(text("vecchio")))
-        q.pause()
+        q.pause(0)
         q.clear()
         assertTrue(q.isEmpty)
         q.add(listOf(text("nuovo")))
-        assertNotNull(q.next())
+        assertNotNull(q.next(0))
+    }
+
+    @Test
+    fun aLostXonUnblocksTheQueueAfterFiveSeconds() {
+        val q = TxQueue()
+        q.add(listOf(text("1")))
+        q.pause(0)
+        assertNull(q.next(4_999))
+        assertArrayEquals(text("1"), q.next(5_000))
+    }
+
+    @Test
+    fun anOldPauseDoesNotEndANewOne() {
+        val q = TxQueue()
+        q.add(listOf(text("1")))
+        q.pause(0)
+        q.resume()
+        q.pause(6_000)          // nuova pausa: il limite riparte da qui
+        assertNull(q.next(7_000))
+        assertArrayEquals(text("1"), q.next(11_000))
     }
 }

@@ -45,18 +45,33 @@ class RxParser {
     fun reset() = pending.clear()
 }
 
-/** Pacchetti in attesa di invio; in pausa finché l'orologio non manda XON. */
+/**
+ * Pacchetti in attesa di invio; in pausa finché l'orologio non manda XON.
+ * Se l'XON si perde (per esempio l'orologio si riavvia) la pausa finisce da sola dopo [PAUSE_LIMIT_MS]
+ * dall'ultimo XOFF: il tempo si passa da fuori, così si prova senza aspettare.
+ */
 class TxQueue {
     private val packets = ArrayDeque<ByteArray>()
-    private var paused = false
+    private var pausedAt: Long? = null
 
     val isEmpty: Boolean get() = packets.isEmpty()
 
     fun add(list: List<ByteArray>) { packets.addAll(list) }
-    fun next(): ByteArray? = if (paused) null else packets.removeFirstOrNull()
-    fun pause() { paused = true }
-    fun resume() { paused = false }
+
+    fun next(nowMs: Long): ByteArray? {
+        val p = pausedAt
+        if (p != null) {
+            if (nowMs - p < PAUSE_LIMIT_MS) return null
+            pausedAt = null
+        }
+        return packets.removeFirstOrNull()
+    }
+
+    fun pause(nowMs: Long) { pausedAt = nowMs }
+    fun resume() { pausedAt = null }
 
     /** Dopo una disconnessione: niente pacchetti vecchi e niente pausa rimasta. */
-    fun clear() { packets.clear(); paused = false }
+    fun clear() { packets.clear(); pausedAt = null }
+
+    companion object { const val PAUSE_LIMIT_MS = 5_000L }
 }

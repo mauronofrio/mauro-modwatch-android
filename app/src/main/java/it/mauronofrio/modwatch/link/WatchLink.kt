@@ -12,6 +12,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.util.Log
 import it.mauronofrio.modwatch.core.Flow
 import it.mauronofrio.modwatch.core.Protocol
@@ -92,7 +93,7 @@ class WatchLink(private val context: Context, private val address: String) {
         val g = gatt ?: return
         val c = rx ?: return
         if (!ready || writing) return
-        val packet = queue.next() ?: return
+        val packet = queue.next(SystemClock.elapsedRealtime()) ?: return
         writing = true
         val ok = if (Build.VERSION.SDK_INT >= 33) {
             g.writeCharacteristic(c, packet, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothGatt.GATT_SUCCESS
@@ -114,9 +115,9 @@ class WatchLink(private val context: Context, private val address: String) {
         val r = rxParser.feed(bytes)
         when (r.flow) {
             Flow.PAUSE -> {
-                queue.pause()
-                // Se l'XON si perde (per esempio l'orologio si riavvia) non si resta fermi per sempre
-                h.postDelayed({ queue.resume(); pump() }, 5000)
+                queue.pause(SystemClock.elapsedRealtime())
+                // Se l'XON si perde la coda si sblocca da sola: si riprova allo scadere del limite
+                h.postDelayed({ pump() }, TxQueue.PAUSE_LIMIT_MS + 50)
             }
             Flow.RESUME -> { queue.resume(); pump() }
             null -> {}
