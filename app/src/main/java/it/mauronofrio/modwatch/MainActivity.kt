@@ -15,6 +15,7 @@ import it.mauronofrio.modwatch.link.WatchService
 import it.mauronofrio.modwatch.pair.Pairing
 import it.mauronofrio.modwatch.ui.HomeScreen
 import it.mauronofrio.modwatch.ui.ModWatchTheme
+import it.mauronofrio.modwatch.ui.NotificationsScreen
 import it.mauronofrio.modwatch.ui.SettingsScreen
 import it.mauronofrio.modwatch.ui.WatchScreen
 
@@ -29,12 +30,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Surface: dà a icone e testi il colore del tema (senza, le icone restano nere anche sul tema scuro)
             ModWatchTheme { Surface(color = MaterialTheme.colorScheme.background) {
-                // Schermata attuale: "" l'elenco, "settings" le impostazioni, altrimenti l'indirizzo di un orologio
+                // Schermata attuale: "" l'elenco, "settings", "notifications", altrimenti l'indirizzo di un orologio
                 var screen by rememberSaveable { mutableStateOf("") }
                 val home = { screen = "" }
                 BackHandler(enabled = screen != "", onBack = home)
                 when (screen) {
-                    "" -> HomeScreen(pairing, onOpen = { screen = it }, onSettings = { screen = "settings" })
+                    "" -> HomeScreen(pairing, onOpen = { screen = it }, onSettings = { screen = "settings" },
+                        onNotifications = { screen = "notifications" })
+                    "notifications" -> NotificationsScreen(onBack = home)
                     "settings" -> SettingsScreen(onBack = home)
                     else -> WatchScreen(screen, pairing, onBack = home)
                 }

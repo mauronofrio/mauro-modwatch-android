@@ -41,7 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import it.mauronofrio.modwatch.AppSettings
 import it.mauronofrio.modwatch.R
+import it.mauronofrio.modwatch.notify.NotifListener
 import it.mauronofrio.modwatch.WatchStore
 import it.mauronofrio.modwatch.core.WatchInfo
 import it.mauronofrio.modwatch.core.Watches
@@ -55,7 +57,7 @@ import java.util.Date
 private val PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
 
 @Composable
-fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Unit, onNotifications: () -> Unit) {
     val ctx = LocalContext.current
     val states by WatchHub.states.collectAsStateWithLifecycle()
     var watches by remember { mutableStateOf(WatchStore.all(ctx)) }
@@ -106,6 +108,19 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
             )
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (watches.isNotEmpty()) Section("Funzioni") {
+            val muted = AppSettings.mutedApps(ctx).size
+            Item(
+                "Notifiche",
+                when {
+                    !NotifListener.hasAccess(ctx) -> "Accesso da concedere"
+                    !AppSettings.notifications(ctx) -> "Spente"
+                    muted > 0 -> "Attive · $muted ${if (muted == 1) "app spenta" else "app spente"}"
+                    else -> "Attive per tutte le app"
+                },
+                onClick = onNotifications
+            ) { Chevron() }
+        }
     }
 }
 

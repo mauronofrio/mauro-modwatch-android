@@ -1,0 +1,132 @@
+package it.mauronofrio.modwatch.ui
+
+import android.content.ComponentName
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import it.mauronofrio.modwatch.AppSettings
+import it.mauronofrio.modwatch.notify.NotifListener
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private class PhoneApp(val pkg: String, val name: String, val icon: ImageBitmap, val seen: Boolean)
+
+/** Notifiche: accesso, interruttore generale, app per app. */
+@Composable
+fun NotificationsScreen(onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var access by remember { mutableStateOf(NotifListener.hasAccess(ctx)) }
+    var on by remember { mutableStateOf(AppSettings.notifications(ctx)) }
+    var muted by remember { mutableStateOf(AppSettings.mutedApps(ctx)) }
+    var query by remember { mutableStateOf("") }
+    LifecycleResumeEffect(Unit) { access = NotifListener.hasAccess(ctx); onPauseOrDispose {} }
+
+    // Le app con un'icona nel launcher: prima quelle che hanno già mandato notifiche
+    val apps by produceState(emptyList<PhoneApp>()) {
+        value = withContext(Dispatchers.IO) {
+            val pm = ctx.packageManager
+            val seen = AppSettings.seenApps(ctx)
+            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .map { it.activityInfo.applicationInfo }
+                .filter { it.packageName != ctx.packageName }
+                .distinctBy { it.packageName }
+                .map { PhoneApp(it.packageName, pm.getApplicationLabel(it).toString(), pm.getApplicationIcon(it).toBitmap(96, 96).asImageBitmap(), it.packageName in seen) }
+                .sortedWith(compareBy({ !it.seen }, { it.name.lowercase() }))
+        }
+    }
+    val shown = apps.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+
+    LazyColumn(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item { TopBar("Notifiche", onBack = onBack) }
+        if (!access) item {
+            Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Accesso alle notifiche", style = MaterialTheme.typography.titleLarge)
+                    Text("Per inoltrarle all'orologio, Android chiede di concedere a Mauro ModWatch l'accesso alle notifiche. " +
+                        "Nella schermata che si apre, attiva l'interruttore e torna qui.")
+                    Button(onClick = {
+                        ctx.startActivity(
+                            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                                Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                                ComponentName(ctx, NotifListener::class.java).flattenToString()
+                            )
+                        )
+                    }) { Text("Concedi accesso") }
+                }
+            }
+        } else item {
+            Section(null) {
+                Item("Inoltra le notifiche", if (on) "Arrivano su tutti gli orologi collegati" else "Spente") {
+                    Switch(on, { on = it; AppSettings.setNotifications(ctx, it) })
+                }
+            }
+        }
+        if (access && on) {
+            item {
+                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Cerca un'app") },
+                    shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
+            }
+            item {
+                Text(if (apps.isEmpty()) "Carico le app…" else "Di serie arrivano da tutte le app: spegni quelle che non ti interessano.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp))
+            }
+            items(shown, key = { it.pkg }) { app ->
+                val enabled = app.pkg !in muted
+                Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Image(app.icon, null, Modifier.size(36.dp))
+                        Spacer(Modifier.size(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(app.name, style = MaterialTheme.typography.bodyLarge)
+                            if (app.seen) Text("Ha mandato notifiche", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(enabled, { v ->
+                            AppSettings.setMuted(ctx, app.pkg, !v)
+                            muted = AppSettings.mutedApps(ctx)
+                        })
+                    }
+                }
+            }
+        }
+    }
+}

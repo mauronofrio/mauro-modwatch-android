@@ -1,0 +1,62 @@
+package it.mauronofrio.modwatch.notify
+
+import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import it.mauronofrio.modwatch.AppSettings
+import it.mauronofrio.modwatch.core.NotificationRelay
+import it.mauronofrio.modwatch.core.PhoneNotification
+import it.mauronofrio.modwatch.core.gb
+import it.mauronofrio.modwatch.link.WatchHub
+
+/**
+ * Riceve le notifiche del telefono (con l'accesso concesso dall'utente) e le inoltra a tutti gli orologi.
+ * Cosa inoltrare lo decide NotificationRelay; qui si traduce soltanto da Android.
+ */
+class NotifListener : NotificationListenerService() {
+    private lateinit var relay: NotificationRelay
+
+    override fun onCreate() {
+        super.onCreate()
+        relay = NotificationRelay(packageName)
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        AppSettings.markSeen(this, sbn.packageName)
+        if (!AppSettings.notifications(this)) return
+        val n = sbn.notification
+        val x = n.extras
+        val text = x.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: x.getCharSequence(Notification.EXTRA_TEXT)
+        val phone = PhoneNotification(
+            key = sbn.key,
+            pkg = sbn.packageName,
+            app = appName(this, sbn.packageName),
+            title = (x.getCharSequence(Notification.EXTRA_TITLE) ?: x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE))?.toString(),
+            text = text?.toString(),
+            ongoing = n.flags and Notification.FLAG_ONGOING_EVENT != 0,
+            groupSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+            category = n.category,
+        )
+        val muted = AppSettings.mutedApps(this)
+        relay.posted(phone) { it !in muted }?.let { WatchHub.send(gb(it)) }
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        relay.removed(sbn.key)?.let { WatchHub.send(gb(it)) }
+    }
+
+    companion object {
+        fun appName(ctx: Context, pkg: String): String = runCatching {
+            ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString()
+        }.getOrDefault(pkg)
+
+        /** L'utente ha concesso l'accesso alle notifiche? */
+        fun hasAccess(ctx: Context): Boolean {
+            val me = ComponentName(ctx, NotifListener::class.java).flattenToString()
+            return Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners")?.split(':')?.contains(me) == true
+        }
+    }
+}
