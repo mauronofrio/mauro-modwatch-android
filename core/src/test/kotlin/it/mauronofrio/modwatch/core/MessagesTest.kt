@@ -47,4 +47,11 @@ class MessagesTest {
     fun consoleNoiseIsIgnored() {
         for (l in listOf(">", "=undefined", "{rotto", "", "{\"n\":1}")) assertNull(l, parseLine(l))
     }
+
+    @Test
+    fun askingForStatusMakesTheWatchSendVersionAndBattery() {
+        val js = requestStatus()
+        assertTrue(js.contains("t:\"ver\"") && js.contains("process.env.VERSION"))
+        assertTrue(js.contains("t:\"status\"") && js.contains("E.getBattery()") && js.contains("Bangle.isCharging()"))
+    }
 }

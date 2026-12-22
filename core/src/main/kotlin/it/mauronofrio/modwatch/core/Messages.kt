@@ -57,6 +57,14 @@ fun setTime(epochMs: Long, tzHours: Double): String =
         "(function(){var S=require(\"Storage\"),s=S.readJSON(\"setting.json\",1);" +
         "if(s&&s.timezone!==$tzHours){s.timezone=$tzHours;S.writeJSON(\"setting.json\",s);}})();"
 
+/**
+ * Chiede all'orologio versione e batteria. ModWatch le manda da solo al collegamento, ma prima che
+ * il telefono sia pronto ad ascoltare: così arrivano sempre, appena il canale è aperto.
+ */
+fun requestStatus(): String =
+    "Bluetooth.println(JSON.stringify({t:\"ver\",fw:process.env.VERSION,hw:process.env.HWVERSION}));" +
+        "Bluetooth.println(JSON.stringify({t:\"status\",bat:E.getBattery(),chg:Bangle.isCharging()?1:0}));"
+
 /** Un messaggio arrivato dall'orologio. */
 sealed interface WatchMessage {
     data class Status(val battery: Int, val charging: Boolean) : WatchMessage

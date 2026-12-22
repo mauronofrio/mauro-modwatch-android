@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,7 +27,8 @@ class MainActivity : ComponentActivity() {
         WatchService.refresh(this)           // gli orologi attivi si ricollegano anche aprendo l'app
         enableEdgeToEdge()
         setContent {
-            ModWatchTheme {
+            // Surface: dà a icone e testi il colore del tema (senza, le icone restano nere anche sul tema scuro)
+            ModWatchTheme { Surface(color = MaterialTheme.colorScheme.background) {
                 // Schermata attuale: "" l'elenco, "settings" le impostazioni, altrimenti l'indirizzo di un orologio
                 var screen by rememberSaveable { mutableStateOf("") }
                 val home = { screen = "" }
@@ -35,7 +38,7 @@ class MainActivity : ComponentActivity() {
                     "settings" -> SettingsScreen(onBack = home)
                     else -> WatchScreen(screen, pairing, onBack = home)
                 }
-            }
+            } }
         }
     }
 }

@@ -22,6 +22,7 @@ import it.mauronofrio.modwatch.core.WatchMessage
 import it.mauronofrio.modwatch.core.chunks
 import it.mauronofrio.modwatch.core.command
 import it.mauronofrio.modwatch.core.parseLine
+import it.mauronofrio.modwatch.core.requestStatus
 import it.mauronofrio.modwatch.core.setTime
 import java.util.TimeZone
 import java.util.UUID
@@ -134,6 +135,7 @@ class WatchLink(private val context: Context, private val address: String) {
         WatchHub.update(address) { it.copy(connection = Connection.CONNECTED) }
         val now = System.currentTimeMillis()
         queue.add(chunks(command(setTime(now, TimeZone.getDefault().getOffset(now) / 3_600_000.0)), packetSize))
+        queue.add(chunks(command(requestStatus()), packetSize))
         WatchHub.update(address) { it.copy(timeSynced = now) }
         pump()
     }
