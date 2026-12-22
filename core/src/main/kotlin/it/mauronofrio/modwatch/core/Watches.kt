@@ -6,7 +6,8 @@ import kotlinx.serialization.json.Json
 
 /**
  * Un orologio abbinato all'app. [enabled] falso: resta in elenco ma non si collega.
- * Le notifiche sono per orologio: accese o spente, e le app da cui non riceverle.
+ * Le notifiche sono per orologio: di serie arrivano solo dalle app note (PopularApps);
+ * [extraApps] sono quelle accese a mano, [mutedApps] quelle spente a mano.
  */
 @Serializable
 data class WatchInfo(
@@ -16,9 +17,17 @@ data class WatchInfo(
     val enabled: Boolean = true,
     val notifications: Boolean = true,
     val mutedApps: Set<String> = emptySet(),
+    val extraApps: Set<String> = emptySet(),
+    val onlyWhenLocked: Boolean = true,
 ) {
-    /** Questo orologio vuole le notifiche dell'app [pkg]? */
-    fun wants(pkg: String) = notifications && pkg !in mutedApps
+    /** L'app [pkg] è accesa per questo orologio (indipendentemente dall'interruttore generale)? */
+    fun appOn(pkg: String) = pkg !in mutedApps && (pkg in extraApps || pkg in PopularApps.PACKAGES)
+
+    /**
+     * Questo orologio vuole le notifiche dell'app [pkg]? Di serie solo con il telefono bloccato
+     * (o con lo schermo spento): se lo stai usando, la notifica la vedi già lì.
+     */
+    fun wants(pkg: String, phoneLocked: Boolean = true) = notifications && (phoneLocked || !onlyWhenLocked) && appOn(pkg)
 }
 
 /** L'elenco degli orologi: al massimo [MAX], perché il telefono ne regge bene due insieme. */
@@ -45,8 +54,19 @@ object Watches {
     fun setNotifications(list: List<WatchInfo>, address: String, on: Boolean) =
         change(list, address) { it.copy(notifications = on) }
 
-    fun setMuted(list: List<WatchInfo>, address: String, pkg: String, muted: Boolean) =
-        change(list, address) { it.copy(mutedApps = if (muted) it.mutedApps + pkg else it.mutedApps - pkg) }
+    fun setOnlyWhenLocked(list: List<WatchInfo>, address: String, on: Boolean) =
+        change(list, address) { it.copy(onlyWhenLocked = on) }
+
+    fun setMuted(list: List<WatchInfo>, address: String, pkg: String, muted: Boolean) = change(list, address) {
+        if (muted) it.copy(mutedApps = it.mutedApps + pkg, extraApps = it.extraApps - pkg)
+        else it.copy(mutedApps = it.mutedApps - pkg, extraApps = it.extraApps + pkg)
+    }
+
+    /** Accende o spegne tutte le app [pkgs] (quelle del telefono). Spegnendo, anche le note non installate. */
+    fun setAll(list: List<WatchInfo>, address: String, pkgs: Collection<String>, on: Boolean) = change(list, address) {
+        if (on) it.copy(mutedApps = emptySet(), extraApps = pkgs.toSet())
+        else it.copy(mutedApps = pkgs.toSet() + PopularApps.PACKAGES, extraApps = emptySet())
+    }
 
     private fun change(list: List<WatchInfo>, address: String, f: (WatchInfo) -> WatchInfo) =
         list.map { if (it.address == address) f(it) else it }

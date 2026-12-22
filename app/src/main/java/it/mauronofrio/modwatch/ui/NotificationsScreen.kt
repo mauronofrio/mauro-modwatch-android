@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -61,7 +62,6 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
     var watch by remember { mutableStateOf(WatchStore.get(ctx, address)) }
     val w = watch ?: return
     val on = w.notifications
-    val muted = w.mutedApps
     fun change(f: (List<WatchInfo>) -> List<WatchInfo>) { WatchStore.update(ctx, f); watch = WatchStore.get(ctx, address) }
     var query by remember { mutableStateOf("") }
     LifecycleResumeEffect(Unit) { access = NotifListener.hasAccess(ctx); onPauseOrDispose {} }
@@ -81,8 +81,8 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
     }
     // Schede: 0 tutte, 1 attive, 2 disattivate. La ricerca vale dentro la scheda scelta
     var tab by remember { mutableIntStateOf(0) }
-    val active = apps.filter { it.pkg !in muted }
-    val inactive = apps.filter { it.pkg in muted }
+    val active = apps.filter { w.appOn(it.pkg) }
+    val inactive = apps.filter { !w.appOn(it.pkg) }
     val shown = listOf(apps, active, inactive)[tab].filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
 
     LazyColumn(
@@ -116,6 +116,12 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
                 Item("Inoltra le notifiche", if (on) "Arrivano su questo orologio" else "Spente su questo orologio") {
                     Switch(on, { v -> change { Watches.setNotifications(it, address, v) } })
                 }
+                if (on) Item(
+                    "Solo con il telefono bloccato",
+                    if (w.onlyWhenLocked) "Se stai usando il telefono, l'orologio non vibra" else "Arrivano anche mentre usi il telefono"
+                ) {
+                    Switch(w.onlyWhenLocked, { v -> change { Watches.setOnlyWhenLocked(it, address, v) } })
+                }
             }
         }
         if (access && on) {
@@ -124,6 +130,13 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
                     shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
             }
             item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { change { Watches.setAll(it, address, apps.map { a -> a.pkg }, true) } },
+                        enabled = apps.isNotEmpty(), modifier = Modifier.weight(1f)) { Text("Attiva tutte") }
+                    OutlinedButton(onClick = { change { Watches.setAll(it, address, apps.map { a -> a.pkg }, false) } },
+                        enabled = apps.isNotEmpty(), modifier = Modifier.weight(1f)) { Text("Disattiva tutte") }
+                }
+                Spacer(Modifier.size(6.dp))
                 PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
                     listOf("Tutte" to apps.size, "Attive" to active.size, "Disattivate" to inactive.size).forEachIndexed { i, (label, n) ->
                         Tab(selected = tab == i, onClick = { tab = i }, text = { Text(if (apps.isEmpty()) label else "$label ($n)") })
@@ -133,16 +146,17 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
             item {
                 Text(when {
                     apps.isEmpty() -> "Carico le app…"
+                    tab == 1 && active.isEmpty() -> "Nessuna app attiva: non arriverà nessuna notifica."
                     tab == 2 && inactive.isEmpty() -> "Nessuna app disattivata: le notifiche arrivano da tutte."
                     shown.isEmpty() -> "Nessuna app trovata."
-                    tab == 0 -> "Di serie arrivano da tutte le app: spegni quelle che non ti interessano."
+                    tab == 0 -> "Di serie sono accese le app più diffuse: messaggi, email, social, calendario e telefono. Accendi le altre che ti servono."
                     else -> ""
                 },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp))
             }
             items(shown, key = { it.pkg }) { app ->
-                val enabled = app.pkg !in muted
+                val enabled = w.appOn(app.pkg)
                 Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Image(app.icon, null, Modifier.size(36.dp))

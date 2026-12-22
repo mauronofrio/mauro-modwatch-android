@@ -50,9 +50,25 @@ class WatchesTest {
     fun nothingSaved() = assertEquals(emptyList<WatchInfo>(), Watches.decode(null, null, -1))
 
     @Test
-    fun notificationsAreOnForEveryAppByDefault() {
+    fun byDefaultOnlyWellKnownAppsAreOn() {
         assertEquals(true, a.notifications)
         assertEquals(true, a.wants("com.whatsapp"))
+        assertEquals(true, a.wants("com.google.android.gm"))
+        assertFalse(a.wants("com.qualunque.gioco"))
+    }
+
+    @Test
+    fun anAppTurnedOnByHandIsOn() =
+        assertEquals(true, Watches.setMuted(listOf(a), a.address, "com.qualunque.gioco", false)[0].wants("com.qualunque.gioco"))
+
+    @Test
+    fun allOnThenAllOff() {
+        val pkgs = listOf("com.whatsapp", "com.qualunque.gioco", "com.altra.app")
+        val on = Watches.setAll(listOf(a), a.address, pkgs, true)[0]
+        assertEquals(true, pkgs.all { on.wants(it) })
+        val off = Watches.setAll(listOf(on), a.address, pkgs, false)[0]
+        assertFalse(pkgs.any { off.wants(it) })
+        assertFalse(off.wants("org.telegram.messenger"))     // anche le note non presenti nell'elenco
     }
 
     @Test
@@ -77,4 +93,18 @@ class WatchesTest {
         val l = Watches.setMuted(listOf(a), a.address, "com.whatsapp", true)
         assertEquals(l, Watches.decode(Watches.encode(l), null, -1))
     }
+
+    @Test
+    fun byDefaultOnlyWithThePhoneLocked() {
+        assertEquals(true, a.onlyWhenLocked)
+        assertEquals(true, a.wants("com.whatsapp", phoneLocked = true))
+        assertFalse(a.wants("com.whatsapp", phoneLocked = false))
+    }
+
+    @Test
+    fun alsoWithThePhoneUnlockedWhenChosen() =
+        assertEquals(true, Watches.setOnlyWhenLocked(listOf(a), a.address, false)[0].wants("com.whatsapp", phoneLocked = false))
+
+    @Test
+    fun plusMessengerIsWellKnown() = assertEquals(true, a.wants("org.telegram.plus"))
 }

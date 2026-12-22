@@ -105,14 +105,12 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         }
 
         Section("Funzioni") {
-            val muted = w.mutedApps.size
             Item(
                 "Notifiche",
                 when {
                     !NotifListener.hasAccess(ctx) -> "Accesso da concedere"
                     !w.notifications -> "Spente"
-                    muted > 0 -> "Attive · $muted ${if (muted == 1) "app spenta" else "app spente"}"
-                    else -> "Attive per tutte le app"
+                    else -> "Attive · scegli da quali app"
                 },
                 onClick = onNotifications
             ) { Chevron() }

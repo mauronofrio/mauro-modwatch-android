@@ -1,6 +1,8 @@
 package it.mauronofrio.modwatch.notify
 
+import android.app.KeyguardManager
 import android.app.Notification
+import android.os.PowerManager
 import android.content.ComponentName
 import android.content.Context
 import android.provider.Settings
@@ -28,7 +30,7 @@ class NotifListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         AppSettings.markSeen(this, sbn.packageName)
         // Ogni orologio ha le sue scelte: si inoltra a chi la vuole
-        val watches = WatchStore.all(this).filter { it.enabled && it.wants(sbn.packageName) }
+        val watches = WatchStore.all(this).filter { it.enabled && it.wants(sbn.packageName, phoneLocked()) }
         if (watches.isEmpty()) return
         val n = sbn.notification
         val x = n.extras
@@ -45,6 +47,10 @@ class NotifListener : NotificationListenerService() {
         )
         relay.posted(phone) { true }?.let { m -> val js = gb(m); watches.forEach { WatchHub.sendTo(it.address, js) } }
     }
+
+    /** Bloccato o con lo schermo spento: chi non sta usando il telefono. */
+    private fun phoneLocked() = getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
+        !getSystemService(PowerManager::class.java).isInteractive
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         relay.removed(sbn.key)?.let { WatchHub.send(gb(it)) }
