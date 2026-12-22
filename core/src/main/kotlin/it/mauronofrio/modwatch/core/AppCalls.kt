@@ -1,0 +1,59 @@
+package it.mauronofrio.modwatch.core
+
+/**
+ * Le chiamate delle app (WhatsApp, Telegram e le sue versioni, Instagram, Signal, Messenger, Teams...).
+ * Non passano dal telefono ma da una notifica di categoria "call": in arrivo se lo dice lo stile
+ * della notifica (callType 1) o, senza stile, se apre lo schermo intero come una suoneria.
+ */
+data class CallNotification(
+    val key: String,
+    val pkg: String,
+    val app: String,
+    val caller: String?,
+    val category: String?,
+    val callType: Int,          // Notification.CallStyle: 1 in arrivo, 2 in corso, 3 filtrata, 0 senza stile
+    val fullScreen: Boolean,    // ha una schermata intera (la suoneria)
+    val actions: List<String>,  // i titoli dei pulsanti
+)
+
+enum class CallKind { INCOMING, ONGOING }
+
+fun kindOf(n: CallNotification): CallKind? = when {
+    n.category != "call" -> null
+    n.callType == 1 -> CallKind.INCOMING
+    n.callType >= 2 -> CallKind.ONGOING
+    n.fullScreen -> CallKind.INCOMING
+    else -> CallKind.ONGOING
+}
+
+private val decline = Regex("rifiut|declin|reject|ignor|riaggancia|hang ?up|termina|end call", RegexOption.IGNORE_CASE)
+
+/** Quale pulsante rifiuta la chiamata, dalle parole del titolo. */
+fun declineAction(titles: List<String>): Int? = titles.indexOfFirst { decline.containsMatchIn(it) }.takeIf { it >= 0 }
+
+/** Una chiamata delle app alla volta verso l'orologio: sotto il nome compare l'app da cui arriva. */
+class AppCalls {
+    var ringingKey: String? = null
+        private set
+    private var caller: String? = null
+
+    fun posted(n: CallNotification): Map<String, Any?>? = when (kindOf(n)) {
+        CallKind.INCOMING -> {
+            if (ringingKey == n.key && caller == n.caller) null
+            else {
+                ringingKey = n.key; caller = n.caller
+                linkedMapOf("t" to "call", "cmd" to "incoming", "name" to n.caller, "number" to n.app)
+            }
+        }
+        CallKind.ONGOING -> if (ringingKey == n.key) end() else null
+        null -> null
+    }
+
+    /** Notifica sparita: rifiutata, persa o finita. */
+    fun removed(key: String): Map<String, Any?>? = if (key == ringingKey) end() else null
+
+    private fun end(): Map<String, Any?> {
+        ringingKey = null; caller = null
+        return linkedMapOf("t" to "call", "cmd" to "end")
+    }
+}

@@ -2,6 +2,7 @@ package it.mauronofrio.modwatch.call
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.telecom.TelecomManager
@@ -12,7 +13,10 @@ import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import it.mauronofrio.modwatch.WatchStore
+import it.mauronofrio.modwatch.core.AppCalls
+import it.mauronofrio.modwatch.core.CallNotification
 import it.mauronofrio.modwatch.core.CallRelay
+import it.mauronofrio.modwatch.core.declineAction
 import it.mauronofrio.modwatch.core.gb
 import it.mauronofrio.modwatch.link.WatchHub
 
@@ -77,6 +81,29 @@ object CallMonitor {
         testing = null
     }
 
+    // Chiamate delle app (WhatsApp, Telegram, Instagram...): dalle loro notifiche di chiamata
+    private val appCalls = AppCalls()
+    private var declineIntent: PendingIntent? = null
+
+    /** Il telefono di sistema: le sue notifiche di chiamata le gestisce già la parte telefonica. */
+    fun isPhoneApp(ctx: Context, pkg: String): Boolean {
+        val t = ctx.getSystemService(TelecomManager::class.java)
+        return pkg == t.defaultDialerPackage || pkg == t.systemDialerPackage || pkg == "com.android.server.telecom"
+    }
+
+    fun appCallPosted(ctx: Context, n: CallNotification, actions: List<PendingIntent?>) {
+        app = ctx.applicationContext
+        val m = appCalls.posted(n)
+        if (appCalls.ringingKey == n.key) declineIntent = declineAction(n.actions)?.let { actions.getOrNull(it) }
+        send(m)
+    }
+
+    fun appCallRemoved(key: String) {
+        if (!::app.isInitialized) return
+        send(appCalls.removed(key))
+        if (appCalls.ringingKey == null) declineIntent = null
+    }
+
     /** "Rifiuta" toccato sull'orologio. */
     @SuppressLint("MissingPermission")
     fun reject(ctx: Context) {
@@ -84,6 +111,12 @@ object CallMonitor {
             handler.removeCallbacksAndMessages(null)
             testing = null
             handler.post { Toast.makeText(ctx.applicationContext, "Chiamata di prova rifiutata dall'orologio: funziona", Toast.LENGTH_LONG).show() }
+            return
+        }
+        // Chiamata di un'app: si preme il suo pulsante "Rifiuta"
+        if (appCalls.ringingKey != null) {
+            val i = declineIntent
+            if (i != null) runCatching { i.send() }.onFailure { Log.w("CallMonitor", "Rifiuto dell'app non riuscito", it) }
             return
         }
         if (ctx.checkSelfPermission(Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) return

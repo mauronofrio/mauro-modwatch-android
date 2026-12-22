@@ -120,7 +120,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                 when {
                     !w.calls -> "Spente"
                     !callsOk -> "Tocca per concedere il permesso Telefono"
-                    else -> "Squillano sull'orologio, Rifiuta funziona"
+                    else -> "Telefono, WhatsApp, Telegram, Instagram e le altre app"
                 },
                 onClick = if (!callsOk) ({ phonePermission.launch(CallMonitor.PERMISSIONS) }) else null
             ) {

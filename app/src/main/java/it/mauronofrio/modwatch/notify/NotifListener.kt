@@ -11,6 +11,7 @@ import android.service.notification.StatusBarNotification
 import it.mauronofrio.modwatch.AppSettings
 import it.mauronofrio.modwatch.WatchStore
 import it.mauronofrio.modwatch.call.CallMonitor
+import it.mauronofrio.modwatch.core.CallNotification
 import it.mauronofrio.modwatch.core.NotificationRelay
 import it.mauronofrio.modwatch.core.PhoneNotification
 import it.mauronofrio.modwatch.core.gb
@@ -31,7 +32,14 @@ class NotifListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         // La notifica della chiamata dà il nome di chi chiama: va alla parte delle chiamate, non alle notifiche
         if (sbn.notification.category == Notification.CATEGORY_CALL) {
-            CallMonitor.name(sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+            val n = sbn.notification
+            val caller = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+            if (CallMonitor.isPhoneApp(this, sbn.packageName)) CallMonitor.name(caller)
+            else CallMonitor.appCallPosted(this, CallNotification(
+                key = sbn.key, pkg = sbn.packageName, app = appName(this, sbn.packageName), caller = caller,
+                category = n.category, callType = n.extras.getInt("android.callType", 0),
+                fullScreen = n.fullScreenIntent != null, actions = n.actions?.map { it.title?.toString().orEmpty() } ?: emptyList()
+            ), n.actions?.map { it.actionIntent } ?: emptyList())
         }
         AppSettings.markSeen(this, sbn.packageName)
         // Ogni orologio ha le sue scelte: si inoltra a chi la vuole
@@ -58,6 +66,7 @@ class NotifListener : NotificationListenerService() {
         !getSystemService(PowerManager::class.java).isInteractive
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (sbn.notification.category == Notification.CATEGORY_CALL) CallMonitor.appCallRemoved(sbn.key)
         relay.removed(sbn.key)?.let { WatchHub.send(gb(it)) }
     }
 
