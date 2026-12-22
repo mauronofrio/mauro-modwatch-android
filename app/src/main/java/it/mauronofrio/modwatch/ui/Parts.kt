@@ -90,7 +90,8 @@ fun StatusDot(color: Color) = Box(Modifier.size(10.dp).background(color, CircleS
 fun TopBar(title: String, onBack: (() -> Unit)? = null, action: @Composable () -> Unit = {}) =
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(painterResource(it.mauronofrio.modwatch.R.drawable.ic_back), "Indietro") }
+            // 36 dp, l'altezza del titolo: un pulsante più alto lascerebbe spazio vuoto sotto il nome
+            IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) { Icon(painterResource(it.mauronofrio.modwatch.R.drawable.ic_back), "Indietro") }
             Spacer(Modifier.width(4.dp))
         }
         Text(title, fontSize = if (onBack == null) 30.sp else 24.sp, fontWeight = FontWeight.Bold,

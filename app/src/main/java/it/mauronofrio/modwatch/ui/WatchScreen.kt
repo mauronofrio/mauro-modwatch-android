@@ -82,26 +82,19 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
     ) {
         TopBar(w.name, onBack = onBack)
 
-        // Stato e batteria in grande
+        // Stato e batteria su una riga
         Surface(shape = RoundedCornerShape(24.dp), color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val (label, dot) = statusOf(s, w.enabled)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusDot(dot)
-                    Spacer(Modifier.size(8.dp))
-                    Text(label, style = MaterialTheme.typography.titleMedium)
-                }
+            val (label, dot) = statusOf(s, w.enabled)
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                StatusDot(dot)
+                Spacer(Modifier.size(8.dp))
+                Text(label + if (on && s?.charging == true) " · in carica" else "", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f))
                 if (on) s?.battery?.let { level ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BatteryIcon(level, s.charging, 24.dp)
-                        Spacer(Modifier.size(12.dp))
-                        Text("$level%", fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = batteryColor(level, s.charging))
-                        if (s.charging) {
-                            Spacer(Modifier.size(10.dp))
-                            Text("in carica", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    BatteryIcon(level, s.charging, 14.dp)
+                    Spacer(Modifier.size(8.dp))
+                    Text("$level%", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = batteryColor(level, s.charging))
                 }
             }
         }
