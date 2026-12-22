@@ -9,8 +9,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import it.mauronofrio.modwatch.AppSettings
 import it.mauronofrio.modwatch.MainActivity
 import it.mauronofrio.modwatch.R
+import it.mauronofrio.modwatch.WatchStore
+import it.mauronofrio.modwatch.core.LowBattery
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,74 +23,94 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Servizio in primo piano che tiene il collegamento con l'orologio, con una notifica fissa.
- * Si avvia con l'indirizzo dell'orologio: startForegroundService(WatchService.intent(ctx, address)).
+ * Servizio in primo piano che tiene un collegamento per ogni orologio attivo.
+ * Si avvia, si aggiorna e si ferma con refresh(): legge l'elenco degli orologi.
  */
 class WatchService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var address: String? = null
+    private val lowBattery = mutableMapOf<String, LowBattery>()
+    private lateinit var nm: NotificationManager
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        val nm = getSystemService(NotificationManager::class.java)
-        // Importanza minima: niente icona in alto né suono. L'utente può spegnerla del tutto
-        // (dall'app: "Nascondi la notifica fissa") e il collegamento continua a funzionare.
+        nm = getSystemService(NotificationManager::class.java)
+        // Importanza minima: niente suono. L'utente può spegnerla dalle Impostazioni dell'app
+        // (che aprono quelle di Android) e il collegamento continua a funzionare.
         nm.deleteNotificationChannel("link")      // canale della prima versione, più invadente
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.channel_link), NotificationManager.IMPORTANCE_MIN)
-        )
-        startForeground(ID, notification(getString(R.string.link_waiting)), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.channel_link), NotificationManager.IMPORTANCE_MIN))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_BATTERY, getString(R.string.channel_battery), NotificationManager.IMPORTANCE_DEFAULT))
+        startForeground(ID, fixed(0), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         scope.launch {
-            WatchHub.state.map { it.connection == Connection.CONNECTED }.distinctUntilChanged().collect { on ->
-                nm.notify(ID, notification(getString(if (on) R.string.link_connected else R.string.link_waiting)))
-            }
+            WatchHub.states.map { m -> m.values.count { it.connection == Connection.CONNECTED } }.distinctUntilChanged()
+                .collect { nm.notify(ID, fixed(it)) }
         }
+        scope.launch { WatchHub.states.collect { checkBatteries(it) } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val a = intent?.getStringExtra(EXTRA_ADDRESS) ?: address
-        if (a == null) {
-            stopSelf()
-            return START_NOT_STICKY
+        val wanted = WatchStore.all(this).filter { it.enabled }.map { it.address }.toSet()
+        for (a in WatchHub.links.keys - wanted) {
+            WatchHub.links.remove(a)?.close()
+            lowBattery.remove(a)
         }
-        if (a != address || WatchHub.link == null) {
-            WatchHub.link?.close()
-            address = a
-            WatchHub.link = WatchLink(applicationContext, a).also { it.start() }
-        }
-        return START_REDELIVER_INTENT
+        for (a in wanted - WatchHub.links.keys) WatchHub.links[a] = WatchLink(applicationContext, a).also { it.start() }
+        if (wanted.isEmpty()) stopSelf()
+        return START_STICKY
     }
 
     override fun onDestroy() {
-        WatchHub.link?.close()
-        WatchHub.link = null
+        WatchHub.links.values.forEach { it.close() }
+        WatchHub.links.clear()
         scope.cancel()
         super.onDestroy()
     }
 
-    private fun notification(text: String): Notification {
-        val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
-        )
-        return Notification.Builder(this, CHANNEL)
+    private fun checkBatteries(states: Map<String, WatchState>) {
+        if (!AppSettings.lowBattery(this)) return
+        val threshold = AppSettings.threshold(this)
+        for ((address, s) in states) {
+            val level = s.battery ?: continue
+            if (!lowBattery.getOrPut(address) { LowBattery() }.update(level, s.charging, threshold)) continue
+            val name = WatchStore.get(this, address)?.name ?: getString(R.string.app_name)
+            nm.notify(BATTERY_ID + Math.floorMod(address.hashCode(), 1000), Notification.Builder(this, CHANNEL_BATTERY)
+                .setSmallIcon(R.drawable.ic_stat_watch)
+                .setContentTitle(getString(R.string.battery_low_title, name, level))
+                .setContentText(getString(R.string.battery_low_text))
+                .setContentIntent(openApp())
+                .setAutoCancel(true)
+                .build())
+        }
+    }
+
+    private fun openApp() = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+
+    private fun fixed(connected: Int): Notification =
+        Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_watch)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(text)
-            .setContentIntent(open)
+            .setContentText(
+                when (connected) {
+                    0 -> getString(R.string.link_waiting)
+                    1 -> getString(R.string.link_connected)
+                    else -> getString(R.string.link_connected_many, connected)
+                }
+            )
+            .setContentIntent(openApp())
             .setOngoing(true)
             .build()
-    }
 
     companion object {
         const val CHANNEL = "collegamento"
+        private const val CHANNEL_BATTERY = "batteria"
         private const val ID = 1
-        private const val EXTRA_ADDRESS = "address"
+        private const val BATTERY_ID = 2000
 
-        fun intent(ctx: Context, address: String): Intent =
-            Intent(ctx, WatchService::class.java).putExtra(EXTRA_ADDRESS, address)
-
-        fun stop(ctx: Context) = ctx.stopService(Intent(ctx, WatchService::class.java))
+        /** Allinea il servizio all'elenco degli orologi: lo avvia, aggiorna i collegamenti o lo ferma. */
+        fun refresh(ctx: Context) {
+            if (WatchStore.all(ctx).any { it.enabled }) ctx.startForegroundService(Intent(ctx, WatchService::class.java))
+            else ctx.stopService(Intent(ctx, WatchService::class.java))
+        }
     }
 }

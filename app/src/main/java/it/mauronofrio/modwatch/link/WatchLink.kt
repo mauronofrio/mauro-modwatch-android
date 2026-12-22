@@ -57,7 +57,7 @@ class WatchLink(private val context: Context, private val address: String) {
         gatt?.close()
         gatt = null
         reset()
-        WatchHub.update { it.copy(connection = Connection.DISCONNECTED) }
+        WatchHub.update(address) { it.copy(connection = Connection.DISCONNECTED) }
         thread.quitSafely()
     }
 
@@ -70,7 +70,7 @@ class WatchLink(private val context: Context, private val address: String) {
         if (!active || gatt != null) return
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
         if (adapter == null || !adapter.isEnabled) return retry()
-        WatchHub.update { it.copy(connection = Connection.CONNECTING) }
+        WatchHub.update(address) { it.copy(connection = Connection.CONNECTING) }
         gatt = adapter.getRemoteDevice(address)
             .connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE, 0, h)
     }
@@ -123,18 +123,18 @@ class WatchLink(private val context: Context, private val address: String) {
             null -> {}
         }
         for (line in r.lines) when (val m = parseLine(line)) {
-            is WatchMessage.Status -> WatchHub.update { it.copy(battery = m.battery, charging = m.charging) }
-            is WatchMessage.Version -> WatchHub.update { it.copy(firmware = m.firmware) }
+            is WatchMessage.Status -> WatchHub.update(address) { it.copy(battery = m.battery, charging = m.charging) }
+            is WatchMessage.Version -> WatchHub.update(address) { it.copy(firmware = m.firmware) }
             else -> {}
         }
     }
 
     private fun onReady() {
         ready = true
-        WatchHub.update { it.copy(connection = Connection.CONNECTED) }
+        WatchHub.update(address) { it.copy(connection = Connection.CONNECTED) }
         val now = System.currentTimeMillis()
         queue.add(chunks(command(setTime(now, TimeZone.getDefault().getOffset(now) / 3_600_000.0)), packetSize))
-        WatchHub.update { it.copy(timeSynced = now) }
+        WatchHub.update(address) { it.copy(timeSynced = now) }
         pump()
     }
 
@@ -148,7 +148,7 @@ class WatchLink(private val context: Context, private val address: String) {
             g.close()
             if (gatt == g) gatt = null
             reset()
-            WatchHub.update { it.copy(connection = Connection.DISCONNECTED) }
+            WatchHub.update(address) { it.copy(connection = Connection.DISCONNECTED) }
             retry()
         }
 

@@ -1,0 +1,167 @@
+package it.mauronofrio.modwatch.ui
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import it.mauronofrio.modwatch.WatchStore
+import it.mauronofrio.modwatch.core.Watches
+import it.mauronofrio.modwatch.link.Connection
+import it.mauronofrio.modwatch.link.WatchHub
+import it.mauronofrio.modwatch.link.WatchService
+import it.mauronofrio.modwatch.pair.Pairing
+import java.text.DateFormat
+import java.util.Date
+
+/** Un orologio: stato e batteria, nome, collegamento attivo, dimentica. */
+@Composable
+fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var watch by remember { mutableStateOf(WatchStore.get(ctx, address)) }
+    val states by WatchHub.states.collectAsStateWithLifecycle()
+    var renaming by remember { mutableStateOf(false) }
+    var forgetting by remember { mutableStateOf(false) }
+    var forgotten by remember { mutableStateOf(false) }
+    val w = watch
+    if (w == null && !forgotten) {
+        LaunchedEffect(Unit) { onBack() }
+        return
+    }
+    val s = states[address]
+    val on = w?.enabled == true && s?.connection == Connection.CONNECTED
+
+    if (w != null) Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
+            .verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        TopBar(w.name, onBack = onBack)
+
+        // Stato e batteria in grande
+        Surface(shape = RoundedCornerShape(24.dp), color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val (label, dot) = statusOf(s, w.enabled)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatusDot(dot)
+                    Spacer(Modifier.size(8.dp))
+                    Text(label, style = MaterialTheme.typography.titleMedium)
+                }
+                if (on) s?.battery?.let { level ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BatteryIcon(level, s.charging, 24.dp)
+                        Spacer(Modifier.size(12.dp))
+                        Text("$level%", fontSize = 40.sp, fontWeight = FontWeight.SemiBold, color = batteryColor(level, s.charging))
+                        if (s.charging) {
+                            Spacer(Modifier.size(10.dp))
+                            Text("in carica", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+
+        Section("Orologio") {
+            Item("Nome", w.name, onClick = { renaming = true }) { Chevron() }
+            Item("Collegamento attivo", if (w.enabled) "Si collega appena è a portata" else "Resta in elenco ma non si collega") {
+                Switch(checked = w.enabled, onCheckedChange = { v ->
+                    WatchStore.update(ctx) { Watches.setEnabled(it, address, v) }
+                    watch = WatchStore.get(ctx, address)
+                    WatchService.refresh(ctx)
+                })
+            }
+        }
+
+        if (on) Section("Dettagli") {
+            s?.firmware?.let { Item("Firmware") { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+            s?.timeSynced?.let {
+                Item("Ora sincronizzata") {
+                    Text("alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Item("Indirizzo") { Text(address, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+
+        Section(null) {
+            Item("Dimentica orologio", "L'app non si collegherà più a questo orologio",
+                onClick = { forgetting = true }, titleColor = MaterialTheme.colorScheme.error)
+        }
+    }
+
+    if (renaming && w != null) {
+        var text by remember { mutableStateOf(w.name) }
+        AlertDialog(
+            onDismissRequest = { renaming = false },
+            title = { Text("Nome dell'orologio") },
+            text = { OutlinedTextField(text, { text = it.take(24) }, singleLine = true, placeholder = { Text(Watches.defaultName(address)) }) },
+            confirmButton = {
+                TextButton(onClick = {
+                    WatchStore.update(ctx) { Watches.rename(it, address, text) }
+                    watch = WatchStore.get(ctx, address)
+                    renaming = false
+                }) { Text("Salva") }
+            },
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text("Annulla") } }
+        )
+    }
+
+    if (forgetting && w != null) AlertDialog(
+        onDismissRequest = { forgetting = false },
+        title = { Text("Dimenticare ${w.name}?") },
+        text = { Text("L'app smetterà di collegarsi a questo orologio. Potrai aggiungerlo di nuovo quando vuoi.") },
+        confirmButton = {
+            TextButton(onClick = {
+                forgetting = false
+                pairing.forget(address)
+                watch = null
+                forgotten = true
+            }) { Text("Dimentica", color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = { forgetting = false }) { Text("Annulla") } }
+    )
+
+    // Dopo aver dimenticato: l'abbinamento di Android resta, un'app non può toglierlo da sola
+    if (forgotten) AlertDialog(
+        onDismissRequest = onBack,
+        title = { Text("Orologio dimenticato") },
+        text = {
+            Text("Resta abbinato al telefono nelle impostazioni Bluetooth di Android. " +
+                "Se non lo usi più, puoi toglierlo anche da lì.")
+        },
+        confirmButton = {
+            TextButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); onBack() }) { Text("Apri Bluetooth") }
+        },
+        dismissButton = { TextButton(onClick = onBack) { Text("Fatto") } }
+    )
+}

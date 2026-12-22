@@ -4,29 +4,32 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.util.concurrent.ConcurrentHashMap
 
-enum class Connection { NOT_PAIRED, DISCONNECTED, CONNECTING, CONNECTED }
+enum class Connection { DISCONNECTED, CONNECTING, CONNECTED }
 
 data class WatchState(
-    val connection: Connection,
+    val connection: Connection = Connection.DISCONNECTED,
     val battery: Int? = null,
     val charging: Boolean = false,
     val firmware: String? = null,
     val timeSynced: Long? = null,
 )
 
-/** L'unico punto di accesso all'orologio per l'interfaccia e per le funzioni dei passi successivi. */
+/** L'unico punto di accesso agli orologi per l'interfaccia e per le funzioni dei passi successivi. */
 object WatchHub {
-    private val _state = MutableStateFlow(WatchState(Connection.NOT_PAIRED))
-    val state: StateFlow<WatchState> = _state.asStateFlow()
+    private val _states = MutableStateFlow<Map<String, WatchState>>(emptyMap())
 
-    @Volatile
-    internal var link: WatchLink? = null
+    /** Lo stato di ogni orologio, per indirizzo. */
+    val states: StateFlow<Map<String, WatchState>> = _states.asStateFlow()
 
-    internal fun update(change: (WatchState) -> WatchState) = _state.update(change)
+    internal val links = ConcurrentHashMap<String, WatchLink>()
 
-    /** Esegue un comando JavaScript sull'orologio (se non è collegato, aspetta il collegamento). */
-    fun send(js: String) {
-        link?.send(js)
-    }
+    internal fun update(address: String, change: (WatchState) -> WatchState) =
+        _states.update { it + (address to change(it[address] ?: WatchState())) }
+
+    internal fun forget(address: String) = _states.update { it - address }
+
+    /** Esegue un comando JavaScript su tutti gli orologi (chi non è collegato lo riceve al collegamento). */
+    fun send(js: String) = links.values.forEach { it.send(js) }
 }

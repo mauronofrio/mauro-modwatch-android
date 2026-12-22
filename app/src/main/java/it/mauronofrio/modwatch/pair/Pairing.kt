@@ -20,7 +20,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import it.mauronofrio.modwatch.WatchStore
-import it.mauronofrio.modwatch.link.Connection
+import it.mauronofrio.modwatch.core.WatchInfo
+import it.mauronofrio.modwatch.core.Watches
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.link.WatchService
 import java.util.regex.Pattern
@@ -42,11 +43,13 @@ class Pairing(private val activity: ComponentActivity) {
         val id = if (Build.VERSION.SDK_INT >= 33) {
             data.getParcelableExtra(CompanionDeviceManager.EXTRA_ASSOCIATION, AssociationInfo::class.java)?.id ?: -1
         } else -1
+        if (WatchStore.all(activity).none { it.address == device.address } && WatchStore.all(activity).size >= Watches.MAX)
+            return@registerForActivityResult onDone(false)
         bond(device) { ok ->
             if (ok) {
-                WatchStore.save(activity, device.address, id)
+                WatchStore.update(activity) { Watches.add(it, WatchInfo(device.address, id, Watches.defaultName(device.address))) }
                 observe(device.address, id)
-                activity.startForegroundService(WatchService.intent(activity, device.address))
+                WatchService.refresh(activity)
             }
             onDone(ok)
         }
@@ -86,10 +89,9 @@ class Pairing(private val activity: ComponentActivity) {
         }
     }
 
-    /** Dimentica l'orologio: niente più collegamento né avvisi di presenza. L'abbinamento di Android resta. */
-    fun forget() {
-        val address = WatchStore.address(activity) ?: return
-        val id = WatchStore.associationId(activity)
+    /** Dimentica un orologio: niente più collegamento né avvisi di presenza. L'abbinamento di Android resta. */
+    fun forget(address: String) {
+        val id = WatchStore.get(activity, address)?.associationId ?: -1
         runCatching {
             if (Build.VERSION.SDK_INT >= 36 && id >= 0)
                 cdm.stopObservingDevicePresence(ObservingDevicePresenceRequest.Builder().setAssociationId(id).build())
@@ -99,9 +101,9 @@ class Pairing(private val activity: ComponentActivity) {
             if (Build.VERSION.SDK_INT >= 33 && id >= 0) cdm.disassociate(id)
             else @Suppress("DEPRECATION") cdm.disassociate(address)
         }
-        WatchService.stop(activity)
-        WatchStore.clear(activity)
-        WatchHub.update { it.copy(connection = Connection.NOT_PAIRED, battery = null, firmware = null, timeSynced = null) }
+        WatchStore.update(activity) { Watches.remove(it, address) }
+        WatchService.refresh(activity)
+        WatchHub.forget(address)
     }
 
     private fun observe(address: String, id: Int) {

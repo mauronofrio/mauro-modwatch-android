@@ -3,4 +3,8 @@
     <string name="channel_link">Collegamento con l\'orologio</string>
     <string name="link_connected">Collegato all\'orologio</string>
     <string name="link_waiting">In attesa dell\'orologio</string>
+    <string name="link_connected_many">Collegato a %1$d orologi</string>
+    <string name="channel_battery">Batteria scarica</string>
+    <string name="battery_low_title">%1$s: batteria al %2$d%%</string>
+    <string name="battery_low_text">Mettilo in carica quando puoi.</string>
 </resources>

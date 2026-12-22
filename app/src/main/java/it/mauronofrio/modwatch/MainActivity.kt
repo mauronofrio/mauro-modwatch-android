@@ -2,12 +2,19 @@ package it.mauronofrio.modwatch
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import it.mauronofrio.modwatch.link.WatchService
 import it.mauronofrio.modwatch.pair.Pairing
 import it.mauronofrio.modwatch.ui.HomeScreen
 import it.mauronofrio.modwatch.ui.ModWatchTheme
+import it.mauronofrio.modwatch.ui.SettingsScreen
+import it.mauronofrio.modwatch.ui.WatchScreen
 
 class MainActivity : ComponentActivity() {
     private lateinit var pairing: Pairing
@@ -15,9 +22,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pairing = Pairing(this)              // prima di onStart: registra la finestra di sistema
-        // Orologio già associato: il collegamento riparte anche aprendo l'app
-        WatchStore.address(this)?.let { startForegroundService(WatchService.intent(this, it)) }
+        WatchService.refresh(this)           // gli orologi attivi si ricollegano anche aprendo l'app
         enableEdgeToEdge()
-        setContent { ModWatchTheme { HomeScreen(pairing) } }
+        setContent {
+            ModWatchTheme {
+                // Schermata attuale: "" l'elenco, "settings" le impostazioni, altrimenti l'indirizzo di un orologio
+                var screen by rememberSaveable { mutableStateOf("") }
+                val home = { screen = "" }
+                BackHandler(enabled = screen != "", onBack = home)
+                when (screen) {
+                    "" -> HomeScreen(pairing, onOpen = { screen = it }, onSettings = { screen = "settings" })
+                    "settings" -> SettingsScreen(onBack = home)
+                    else -> WatchScreen(screen, pairing, onBack = home)
+                }
+            }
+        }
     }
 }

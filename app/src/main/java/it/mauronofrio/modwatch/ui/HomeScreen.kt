@@ -4,33 +4,30 @@ import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Intent
-import android.app.NotificationManager
 import android.content.pm.PackageManager
-import android.provider.Settings
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import it.mauronofrio.modwatch.link.WatchService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,13 +35,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import it.mauronofrio.modwatch.R
 import it.mauronofrio.modwatch.WatchStore
+import it.mauronofrio.modwatch.core.WatchInfo
+import it.mauronofrio.modwatch.core.Watches
 import it.mauronofrio.modwatch.link.Connection
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.link.WatchState
@@ -55,21 +55,20 @@ import java.util.Date
 private val PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
 
 @Composable
-fun HomeScreen(pairing: Pairing) {
+fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Unit) {
     val ctx = LocalContext.current
-    val state by WatchHub.state.collectAsStateWithLifecycle()
-    var paired by remember { mutableStateOf(WatchStore.address(ctx) != null) }
+    val states by WatchHub.states.collectAsStateWithLifecycle()
+    var watches by remember { mutableStateOf(WatchStore.all(ctx)) }
     var error by remember { mutableStateOf<String?>(null) }
-    var askForget by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) { watches = WatchStore.all(ctx); onPauseOrDispose {} }
 
     fun pair() = pairing.start { ok ->
-        paired = ok
+        watches = WatchStore.all(ctx)
         error = if (ok) null else "Abbinamento non riuscito. Riprova vicino all'orologio, con il Bluetooth acceso."
     }
     // Con il Bluetooth spento si chiede di accenderlo, poi si cerca l'orologio
     val enableBt = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        if (r.resultCode == android.app.Activity.RESULT_OK) pair()
-        else error = "Accendi il Bluetooth per abbinare l'orologio."
+        if (r.resultCode == android.app.Activity.RESULT_OK) pair() else error = "Accendi il Bluetooth per abbinare l'orologio."
     }
     fun pairWithBluetooth() {
         val on = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.isEnabled == true
@@ -79,106 +78,86 @@ fun HomeScreen(pairing: Pairing) {
         if (r[Manifest.permission.BLUETOOTH_CONNECT] == true) pairWithBluetooth()
         else error = "Senza il permesso per i dispositivi nelle vicinanze l'app non può parlare con l'orologio."
     }
+    fun add() {
+        val missing = PERMISSIONS.filter { ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) pairWithBluetooth() else permissions.launch(missing.toTypedArray())
+    }
 
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
+            .verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("ModWatch", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-        if (!paired) {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Nessun orologio", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        "Abbina il tuo Bangle.js 2: quando compare la richiesta, scegli l'orologio. " +
-                            "Se Android chiede un codice, è quello che compare sull'orologio.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Button(onClick = {
-                        val missing = PERMISSIONS.filter { ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-                        if (missing.isEmpty()) pairWithBluetooth() else permissions.launch(missing.toTypedArray())
-                    }) { Text("Abbina orologio") }
-                }
-            }
+        TopBar("ModWatch") { IconButton(onClick = onSettings) { IconRes(R.drawable.ic_gear, "Impostazioni") } }
+        if (watches.isEmpty()) {
+            Empty(onPair = ::add)
         } else {
-            StatusCard(state)
-            FixedNotification()
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = { askForget = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Scollega orologio", color = MaterialTheme.colorScheme.error)
+            watches.forEach { w -> WatchCard(w, states[w.address]) { onOpen(w.address) } }
+            val full = watches.size >= Watches.MAX
+            OutlinedButton(onClick = ::add, enabled = !full, modifier = Modifier.fillMaxWidth()) {
+                IconRes(R.drawable.ic_add, null)
+                Spacer(Modifier.width(8.dp))
+                Text("Aggiungi orologio")
             }
+            if (full) Text(
+                "Massimo ${Watches.MAX} orologi: il telefono ne regge bene due collegati insieme.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
-
-    if (askForget) AlertDialog(
-        onDismissRequest = { askForget = false },
-        title = { Text("Scollegare l'orologio?") },
-        text = { Text("L'app smetterà di collegarsi. Potrai abbinarlo di nuovo quando vuoi.") },
-        confirmButton = { TextButton(onClick = { askForget = false; pairing.forget(); paired = false }) { Text("Scollega") } },
-        dismissButton = { TextButton(onClick = { askForget = false }) { Text("Annulla") } }
-    )
 }
 
 @Composable
-private fun StatusCard(s: WatchState) {
-    val (label, dot) = when (s.connection) {
-        Connection.CONNECTED -> "Collegato" to MaterialTheme.colorScheme.primary
-        Connection.CONNECTING -> "Collegamento in corso" to MaterialTheme.colorScheme.secondary
-        else -> "In attesa dell'orologio" to MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(12.dp).background(dot, CircleShape))
-                Spacer(Modifier.size(10.dp))
-                Text(label, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.weight(1f))
-                s.battery?.let {
-                    Text(
-                        "$it%" + if (s.charging) " · in carica" else "",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = if (it <= 15 && !s.charging) MaterialTheme.colorScheme.error else Color.Unspecified
-                    )
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            s.firmware?.let { Detail("Firmware", it) }
-            s.timeSynced?.let { Detail("Ora sincronizzata", "alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it))) }
+private fun Empty(onPair: () -> Unit) =
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Nessun orologio", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Abbina il tuo Bangle.js 2: quando compare la richiesta, scegli l'orologio. " +
+                    "Se Android chiede un codice, è quello che compare sull'orologio.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(onClick = onPair) { Text("Abbina orologio") }
         }
     }
-}
 
+/** La scheda di un orologio: nome, stato, batteria grande con l'icona, dettagli in piccolo. */
 @Composable
-private fun Detail(name: String, value: String) = Row {
-    Text(name, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Spacer(Modifier.weight(1f))
-    Text(value)
-}
-
-/** La notifica fissa del collegamento: si spegne dalle impostazioni di Android, il collegamento resta. */
-@Composable
-private fun FixedNotification() {
-    val ctx = LocalContext.current
-    var hidden by remember { mutableStateOf(false) }
-    LifecycleResumeEffect(Unit) {
-        val ch = ctx.getSystemService(NotificationManager::class.java).getNotificationChannel(WatchService.CHANNEL)
-        hidden = ch?.importance == NotificationManager.IMPORTANCE_NONE
-        onPauseOrDispose {}
-    }
-    Column {
-        TextButton(onClick = {
-            ctx.startActivity(
-                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
-                    .putExtra(Settings.EXTRA_CHANNEL_ID, WatchService.CHANNEL)
-            )
-        }) { Text(if (hidden) "Mostra la notifica fissa" else "Nascondi la notifica fissa") }
-        if (!hidden) Text(
-            "Il collegamento continua a funzionare anche senza.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        )
+fun WatchCard(w: WatchInfo, s: WatchState?, onClick: () -> Unit) {
+    val (label, dot) = statusOf(s, w.enabled)
+    val on = w.enabled && s?.connection == Connection.CONNECTED
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(w.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (on) s?.battery?.let { level ->
+                    BatteryIcon(level, s.charging, 16.dp)
+                    Spacer(Modifier.size(8.dp))
+                    Text("$level%", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = batteryColor(level, s.charging))
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusDot(dot)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    listOfNotNull(label, if (on && s?.charging == true) "in carica" else null).joinToString(" · "),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (on) {
+                val bits = listOfNotNull(
+                    s?.firmware?.let { "Firmware $it" },
+                    s?.timeSynced?.let { "ora alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) }
+                )
+                if (bits.isNotEmpty()) Text(bits.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }

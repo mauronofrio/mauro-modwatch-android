@@ -3,7 +3,6 @@ package it.mauronofrio.modwatch.pair
 import android.companion.AssociationInfo
 import android.companion.CompanionDeviceService
 import android.companion.DevicePresenceEvent
-import it.mauronofrio.modwatch.WatchStore
 import it.mauronofrio.modwatch.link.WatchService
 
 /**
@@ -22,8 +21,5 @@ class PresenceService : CompanionDeviceService() {
     @Suppress("OVERRIDE_DEPRECATION")   // Android 12 e 12L
     override fun onDeviceAppeared(address: String) = appeared()
 
-    private fun appeared() {
-        val address = WatchStore.address(this) ?: return
-        startForegroundService(WatchService.intent(this, address))
-    }
+    private fun appeared() = WatchService.refresh(this)
 }

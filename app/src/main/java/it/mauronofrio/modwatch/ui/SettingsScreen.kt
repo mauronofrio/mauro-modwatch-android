@@ -1,0 +1,81 @@
+package it.mauronofrio.modwatch.ui
+
+import android.app.NotificationManager
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import it.mauronofrio.modwatch.AppSettings
+import it.mauronofrio.modwatch.link.WatchService
+
+/** Impostazioni dell'app: notifiche e informazioni. */
+@Composable
+fun SettingsScreen(onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var fixedHidden by remember { mutableStateOf(false) }
+    var lowBattery by remember { mutableStateOf(AppSettings.lowBattery(ctx)) }
+    var threshold by remember { mutableIntStateOf(AppSettings.threshold(ctx)) }
+    LifecycleResumeEffect(Unit) {
+        val ch = ctx.getSystemService(NotificationManager::class.java).getNotificationChannel(WatchService.CHANNEL)
+        fixedHidden = ch?.importance == NotificationManager.IMPORTANCE_NONE
+        onPauseOrDispose {}
+    }
+    val version = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" }
+
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
+            .verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        TopBar("Impostazioni", onBack = onBack)
+
+        Section("Notifiche") {
+            // Android non permette di toglierla dall'app: si apre la sua voce nelle impostazioni di sistema
+            Item(
+                "Notifica fissa",
+                if (fixedHidden) "Nascosta · il collegamento continua" else "Mostrata · tocca per nasconderla",
+                onClick = {
+                    ctx.startActivity(
+                        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, WatchService.CHANNEL)
+                    )
+                }
+            ) { Chevron() }
+            Item("Avviso batteria scarica", if (lowBattery) "Una volta, quando un orologio arriva al $threshold%" else "Spento") {
+                Switch(lowBattery, { lowBattery = it; AppSettings.setLowBattery(ctx, it) })
+            }
+            if (lowBattery) Row(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppSettings.THRESHOLDS.forEach { t ->
+                    FilterChip(selected = t == threshold, onClick = { threshold = t; AppSettings.setThreshold(ctx, t) }, label = { Text("$t%") })
+                }
+            }
+        }
+
+        Section("Informazioni") {
+            Item("Versione dell'app") { Text(version, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Item("Licenza", "GPL v3, oppure commerciale")
+        }
+    }
+}
