@@ -15,6 +15,9 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Log
 import it.mauronofrio.modwatch.call.CallMonitor
+import it.mauronofrio.modwatch.music.MusicMonitor
+import it.mauronofrio.modwatch.phone.FindPhone
+import it.mauronofrio.modwatch.weather.WeatherService
 import it.mauronofrio.modwatch.core.Flow
 import it.mauronofrio.modwatch.core.Protocol
 import it.mauronofrio.modwatch.core.RxParser
@@ -175,6 +178,9 @@ class WatchLink(private val context: Context, private val address: String) {
             is WatchMessage.Version -> WatchHub.update(address) { it.copy(firmware = m.firmware, modwatch = m.modwatch ?: it.modwatch, versionKnown = true) }
             is WatchMessage.Reply -> waiting.remove(m.id)?.complete(m.value)
             is WatchMessage.Call -> if (m.action == "REJECT") CallMonitor.reject(context)
+            is WatchMessage.FindPhone -> FindPhone.set(context, m.on)
+            is WatchMessage.Music -> MusicMonitor.command(context, m.command)
+            is WatchMessage.WeatherRequest -> WeatherService.sendTo(context, address)
             else -> {}
         }
     }

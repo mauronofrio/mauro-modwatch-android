@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Meteo: posizione approssimata, solo con l'app aperta -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <uses-feature android:name="android.software.companion_device_setup" android:required="true" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_PROFILE_WATCH" />
@@ -58,6 +61,9 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <receiver
+            android:name=".phone.FindPhone$StopReceiver"
+            android:exported="false" />
         <receiver
             android:name=".link.DevReceiver"
             android:exported="true"

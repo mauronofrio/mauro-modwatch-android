@@ -15,8 +15,11 @@ import it.mauronofrio.modwatch.core.CallNotification
 import it.mauronofrio.modwatch.core.NotificationRelay
 import it.mauronofrio.modwatch.core.PhoneNotification
 import it.mauronofrio.modwatch.core.gb
+import it.mauronofrio.modwatch.core.messageText
+import androidx.core.app.NotificationCompat
 import it.mauronofrio.modwatch.core.watchAppName
 import it.mauronofrio.modwatch.link.WatchHub
+import it.mauronofrio.modwatch.music.MusicMonitor
 
 /**
  * Riceve le notifiche del telefono (con l'accesso concesso dall'utente) e le inoltra a tutti gli orologi.
@@ -29,6 +32,9 @@ class NotifListener : NotificationListenerService() {
         super.onCreate()
         relay = NotificationRelay(packageName)
     }
+
+    override fun onListenerConnected() = MusicMonitor.start(this)
+    override fun onListenerDisconnected() = MusicMonitor.stop()
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         // La notifica della chiamata dà il nome di chi chiama: va alla parte delle chiamate, non alle notifiche
@@ -48,13 +54,21 @@ class NotifListener : NotificationListenerService() {
         if (watches.isEmpty()) return
         val n = sbn.notification
         val x = n.extras
-        val text = x.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: x.getCharSequence(Notification.EXTRA_TEXT)
+        var title = (x.getCharSequence(Notification.EXTRA_TITLE) ?: x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE))?.toString()
+        var text = (x.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: x.getCharSequence(Notification.EXTRA_TEXT))?.toString()
+        // Chat (WhatsApp, Telegram...): l'ultimo messaggio, e nei gruppi anche chi l'ha scritto
+        NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)?.let { style ->
+            val last = style.messages.lastOrNull() ?: return@let
+            val (t, b) = messageText(style.conversationTitle?.toString() ?: title, style.isGroupConversation,
+                last.person?.name?.toString(), last.text?.toString())
+            title = t; text = b
+        }
         val phone = PhoneNotification(
             key = sbn.key,
             pkg = sbn.packageName,
             app = watchAppName(sbn.packageName, appName(this, sbn.packageName)),
-            title = (x.getCharSequence(Notification.EXTRA_TITLE) ?: x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE))?.toString(),
-            text = text?.toString(),
+            title = title,
+            text = text,
             ongoing = n.flags and Notification.FLAG_ONGOING_EVENT != 0,
             groupSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             category = n.category,

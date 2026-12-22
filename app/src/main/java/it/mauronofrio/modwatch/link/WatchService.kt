@@ -14,6 +14,7 @@ import it.mauronofrio.modwatch.MainActivity
 import it.mauronofrio.modwatch.R
 import it.mauronofrio.modwatch.WatchStore
 import it.mauronofrio.modwatch.call.CallMonitor
+import it.mauronofrio.modwatch.weather.WeatherService
 import it.mauronofrio.modwatch.core.LowBattery
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,7 @@ class WatchService : Service() {
         }
         scope.launch { WatchHub.states.collect { checkBatteries(it) } }
         CallMonitor.start(this)
+        WeatherService.start(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -68,6 +70,7 @@ class WatchService : Service() {
         WatchHub.links.values.forEach { it.close() }
         WatchHub.links.clear()
         CallMonitor.stop()
+        WeatherService.stop()
         scope.cancel()
         super.onDestroy()
     }

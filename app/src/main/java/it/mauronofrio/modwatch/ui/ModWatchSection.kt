@@ -11,6 +11,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +34,13 @@ import it.mauronofrio.modwatch.core.requestStatus
 import java.text.DateFormat
 import java.util.Date
 
+// L'orologio avvia ModWatch all'accensione / torna al primo altro quadrante installato
+private const val AUTOSTART_ON = "(function(){var S=require(\"Storage\"),s=S.readJSON(\"setting.json\",1)||{};" +
+    "s.clock=\"modwatch.app.js\";s.clockHasWidgets=false;S.writeJSON(\"setting.json\",s);})()"
+private const val AUTOSTART_OFF = "(function(){var S=require(\"Storage\"),s=S.readJSON(\"setting.json\",1)||{}," +
+    "c=S.list(/\\.info${'$'}/).map(function(f){return S.readJSON(f,1)||{};}).filter(function(i){return i.type==\"clock\"&&i.id!=\"modwatch\";})[0];" +
+    "if(c){s.clock=c.src;s.clockHasWidgets=true;}else delete s.clock;S.writeJSON(\"setting.json\",s);})()"
+
 /** C'è una versione di ModWatch più recente di quella installata? (null se non si sa ancora) */
 fun updateFor(installed: String?, check: Updater.Check): String? =
     (check as? Updater.Check.Found)?.available?.release?.version?.takeIf { isNewer(it, installed) }
@@ -45,6 +53,16 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
     var progress by remember { mutableStateOf<Pair<Float, String>?>(null) }
     var result by remember { mutableStateOf<String?>(null) }
     var verifying by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var askReboot by remember { mutableStateOf(false) }
+    // Avvio automatico: ModWatch è il quadrante che il Bangle avvia all'accensione?
+    var autostart by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(connected, installed) {
+        autostart = null
+        if (connected) autostart = runCatching {
+            WatchHub.links[address]?.ask("(require(\"Storage\").readJSON(\"setting.json\",1)||{}).clock") == "\"modwatch.app.js\""
+        }.getOrNull()
+    }
     var verifiedAt by remember { mutableStateOf<Long?>(null) }
     // Tocco sulla voce: si richiede la versione all'orologio e si ricontrolla subito su GitHub
     fun verify() = scope.launch {
@@ -72,6 +90,22 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
             } + (verifiedAt?.takeIf { !verifying }?.let { " · verificato alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) } ?: ""),
             onClick = { if (!verifying) verify() }
         ) { if (verifying) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+        // Comandi dell'orologio (solo collegato)
+        if (connected && installed != null) {
+            Item("Avvia Mauro ModWatch", "Se sull'orologio c'è un'altra schermata", onClick = {
+                WatchHub.sendTo(address, "load(\"modwatch.app.js\")"); notice = "Mauro ModWatch avviato."
+            }) { Chevron() }
+            Item("Avvio automatico", when (autostart) {
+                null -> "Leggo l'impostazione dell'orologio…"
+                true -> "Si avvia all'accensione dell'orologio"
+                false -> "All'accensione parte il quadrante del Bangle"
+            }) {
+                Switch(autostart == true, { v ->
+                    WatchHub.sendTo(address, if (v) AUTOSTART_ON else AUTOSTART_OFF); autostart = v
+                }, enabled = autostart != null)
+            }
+        }
+        if (connected) Item("Riavvia l'orologio", "Si ricollega da solo dopo qualche secondo", onClick = { askReboot = true }) { Chevron() }
         val a = (check as? Updater.Check.Found)?.available
         if (update != null && a != null && connected) Button(
             onClick = {
@@ -107,6 +141,17 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
             },
             confirmButton = {}
         )
+    }
+    if (askReboot) AlertDialog(
+        onDismissRequest = { askReboot = false },
+        title = { Text("Riavviare l'orologio?") },
+        text = { Text("Il Bangle si spegne e si riaccende; l'app si ricollega da sola dopo qualche secondo.") },
+        confirmButton = { TextButton(onClick = { askReboot = false; WatchHub.sendTo(address, "E.reboot()") }) { Text("Riavvia") } },
+        dismissButton = { TextButton(onClick = { askReboot = false }) { Text("Annulla") } }
+    )
+    notice?.let { n ->
+        LaunchedEffect(n) { delay(2500); notice = null }
+        AlertDialog(onDismissRequest = { notice = null }, text = { Text(n) }, confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } })
     }
     result?.let { r ->
         AlertDialog(

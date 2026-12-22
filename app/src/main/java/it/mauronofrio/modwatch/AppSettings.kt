@@ -12,6 +12,21 @@ object AppSettings {
     fun threshold(ctx: Context) = prefs(ctx).getInt("threshold", 15)
     fun setThreshold(ctx: Context, t: Int) = prefs(ctx).edit().putInt("threshold", t).apply()
 
+    // Meteo: acceso di serie; il luogo è una città scelta o la posizione del telefono
+    data class Place(val name: String?, val lat: Double, val lon: Double, val fromLocation: Boolean)
+    fun weather(ctx: Context) = prefs(ctx).getBoolean("weather", true)
+    fun setWeather(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("weather", on).apply()
+    fun weatherPlace(ctx: Context): Place? {
+        val p = prefs(ctx)
+        if (!p.contains("lat")) return null
+        return Place(p.getString("place", null), p.getFloat("lat", 0f).toDouble(), p.getFloat("lon", 0f).toDouble(), p.getBoolean("fromLocation", false))
+    }
+    fun setWeatherPlace(ctx: Context, name: String?, lat: Double, lon: Double, fromLocation: Boolean) = prefs(ctx).edit()
+        .putString("place", name).putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).putBoolean("fromLocation", fromLocation).apply()
+    /** L'ultimo messaggio meteo mandato: si rimanda subito a un orologio che lo chiede. */
+    fun weatherMessage(ctx: Context): String? = prefs(ctx).getString("weatherMessage", null)
+    fun setWeatherMessage(ctx: Context, js: String) = prefs(ctx).edit().putString("weatherMessage", js).apply()
+
     /** Collegamento in pausa per lo sviluppo (DevReceiver): si azzera al riavvio del telefono. */
     fun paused(ctx: Context) = prefs(ctx).getBoolean("paused", false)
     fun setPaused(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("paused", on).apply()

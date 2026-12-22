@@ -7,4 +7,8 @@
     <string name="channel_battery">Batteria scarica</string>
     <string name="battery_low_title">%1$s: batteria al %2$d%%</string>
     <string name="battery_low_text">Mettilo in carica quando puoi.</string>
+    <string name="channel_find">Trova il telefono</string>
+    <string name="find_title">L\'orologio sta cercando il telefono</string>
+    <string name="find_text">Tocca per fermare il suono</string>
+    <string name="find_stop">Trovato</string>
 </resources>

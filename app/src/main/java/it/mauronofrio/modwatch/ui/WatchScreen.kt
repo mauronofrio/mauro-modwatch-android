@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.mauronofrio.modwatch.WatchStore
 import it.mauronofrio.modwatch.core.Watches
+import it.mauronofrio.modwatch.core.gb
 import it.mauronofrio.modwatch.link.Connection
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.link.WatchService
@@ -59,6 +60,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
     var watch by remember { mutableStateOf(WatchStore.get(ctx, address)) }
     val states by WatchHub.states.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf(false) }
+    var ringing by remember { mutableStateOf(false) }
     var forgetting by remember { mutableStateOf(false) }
     var forgotten by remember { mutableStateOf(false) }
     val w = watch
@@ -144,6 +146,12 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                 },
                 onClick = onAppCalls
             ) { Chevron() }
+            if (on) Item(if (ringing) "Ferma il suono dell'orologio" else "Fai suonare l'orologio",
+                if (ringing) "Sta suonando: tocca per fermarlo" else "Per trovarlo: suona e vibra finché non lo fermi",
+                onClick = {
+                    ringing = !ringing
+                    WatchHub.sendTo(address, gb(linkedMapOf("t" to "find", "n" to ringing)))
+                }) { Chevron() }
             if ((w.calls || w.appCalls) && on) Item("Chiamata di prova", "Squilla sull'orologio: prova Rifiuta", onClick = { CallMonitor.test(ctx, address) }) { Chevron() }
             Item(
                 "Notifiche",

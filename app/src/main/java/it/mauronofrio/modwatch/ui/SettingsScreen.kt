@@ -78,6 +78,8 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
+        WeatherSection()
+
         // Tutte con il valore sotto il titolo; i link si aprono nel browser
         Section("Informazioni") {
             Item("Versione dell'app", version)
