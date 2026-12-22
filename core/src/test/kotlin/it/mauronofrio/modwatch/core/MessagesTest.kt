@@ -41,7 +41,7 @@ class MessagesTest {
     fun versionMessage() = assertEquals(WatchMessage.Version("2v29"), parseLine("{\"t\":\"ver\",\"fw\":\"2v29\",\"hw\":2}"))
 
     @Test
-    fun otherMessagesKeepTheirType() = assertEquals(WatchMessage.Other("music"), parseLine("{\"t\":\"music\",\"n\":\"play\"}"))
+    fun otherMessagesKeepTheirType() = assertEquals(WatchMessage.Other("act"), parseLine("{\"t\":\"act\",\"stp\":5}"))
 
     @Test
     fun consoleNoiseIsIgnored() {
@@ -61,5 +61,13 @@ class MessagesTest {
         assertEquals(WatchMessage.Reply(1, "1"), parseLine(">{\"t\":\"mwr\",\"id\":1,\"v\":1}"))
         assertEquals(WatchMessage.Status(80, false), parseLine("> {\"t\":\"status\",\"bat\":80,\"chg\":0}"))
         assertNull(parseLine("x{\"t\":\"status\",\"bat\":80}"))
+    }
+
+    @Test
+    fun watchCommandsForThePhone() {
+        assertEquals(WatchMessage.FindPhone(true), parseLine("{\"t\":\"findPhone\",\"n\":true}"))
+        assertEquals(WatchMessage.FindPhone(false), parseLine("{\"t\":\"findPhone\",\"n\":false}"))
+        assertEquals(WatchMessage.Music("next"), parseLine("{\"t\":\"music\",\"n\":\"next\"}"))
+        assertEquals(WatchMessage.WeatherRequest, parseLine("{\"t\":\"weather\",\"v\":2,\"f\":true}"))
     }
 }

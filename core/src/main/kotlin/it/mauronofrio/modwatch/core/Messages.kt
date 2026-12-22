@@ -78,6 +78,12 @@ sealed interface WatchMessage {
     data class Reply(val id: Int, val value: String?) : WatchMessage
     /** Un comando per la chiamata dall'orologio, per esempio "REJECT". */
     data class Call(val action: String) : WatchMessage
+    /** L'orologio cerca il telefono (true) o smette (false). */
+    data class FindPhone(val on: Boolean) : WatchMessage
+    /** Comando della musica: play, pause, next, previous, volumeup, volumedown. */
+    data class Music(val command: String) : WatchMessage
+    /** L'orologio chiede il meteo (anche le previsioni). */
+    data object WeatherRequest : WatchMessage
     data class Other(val type: String) : WatchMessage
 }
 
@@ -99,6 +105,9 @@ fun parseLine(line: String): WatchMessage? {
         }
         "ver" -> WatchMessage.Version(str("fw") ?: return null, str("mw"))
         "call" -> WatchMessage.Call(str("n") ?: return null)
+        "findPhone" -> WatchMessage.FindPhone((o["n"] as? JsonPrimitive)?.booleanOrNull ?: return null)
+        "music" -> WatchMessage.Music(str("n") ?: return null)
+        "weather" -> WatchMessage.WeatherRequest
         "mwr" -> WatchMessage.Reply((o["id"] as? JsonPrimitive)?.intOrNull ?: return null, o["v"]?.toString())
         else -> WatchMessage.Other(type)
     }
