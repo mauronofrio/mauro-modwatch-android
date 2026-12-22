@@ -40,7 +40,10 @@ import it.mauronofrio.modwatch.core.Watches
 import it.mauronofrio.modwatch.link.Connection
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.link.WatchService
+import it.mauronofrio.modwatch.call.CallMonitor
 import it.mauronofrio.modwatch.notify.NotifListener
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import it.mauronofrio.modwatch.pair.Pairing
 import java.text.DateFormat
 import java.util.Date
@@ -60,6 +63,12 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         return
     }
     val s = states[address]
+    // Permesso "Telefono": sapere quando squilla e poter rifiutare. Concesso, il servizio comincia ad ascoltare
+    var permTick by remember { mutableStateOf(0) }
+    val phonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        permTick++
+        WatchService.refresh(ctx)
+    }
     val on = w?.enabled == true && s?.connection == Connection.CONNECTED
 
     if (w != null) Column(
@@ -105,6 +114,22 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         }
 
         Section("Funzioni") {
+            val callsOk = CallMonitor.hasPermissions(ctx) || !w.calls
+            Item(
+                "Chiamate",
+                when {
+                    !w.calls -> "Spente"
+                    !callsOk -> "Tocca per concedere il permesso Telefono"
+                    else -> "Squillano sull'orologio, Rifiuta funziona"
+                },
+                onClick = if (!callsOk) ({ phonePermission.launch(CallMonitor.PERMISSIONS) }) else null
+            ) {
+                Switch(w.calls, { v ->
+                    WatchStore.update(ctx) { Watches.setCalls(it, address, v) }
+                    watch = WatchStore.get(ctx, address)
+                    if (v && !CallMonitor.hasPermissions(ctx)) phonePermission.launch(CallMonitor.PERMISSIONS)
+                })
+            }
             Item(
                 "Notifiche",
                 when {

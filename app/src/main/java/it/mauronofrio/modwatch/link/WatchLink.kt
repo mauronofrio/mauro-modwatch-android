@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Log
+import it.mauronofrio.modwatch.call.CallMonitor
 import it.mauronofrio.modwatch.core.Flow
 import it.mauronofrio.modwatch.core.Protocol
 import it.mauronofrio.modwatch.core.RxParser
@@ -126,6 +127,7 @@ class WatchLink(private val context: Context, private val address: String) {
         for (line in r.lines) when (val m = parseLine(line)) {
             is WatchMessage.Status -> WatchHub.update(address) { it.copy(battery = m.battery, charging = m.charging) }
             is WatchMessage.Version -> WatchHub.update(address) { it.copy(firmware = m.firmware) }
+            is WatchMessage.Call -> if (m.action == "REJECT") CallMonitor.reject(context)
             else -> {}
         }
     }

@@ -10,6 +10,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import it.mauronofrio.modwatch.AppSettings
 import it.mauronofrio.modwatch.WatchStore
+import it.mauronofrio.modwatch.call.CallMonitor
 import it.mauronofrio.modwatch.core.NotificationRelay
 import it.mauronofrio.modwatch.core.PhoneNotification
 import it.mauronofrio.modwatch.core.gb
@@ -28,6 +29,10 @@ class NotifListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        // La notifica della chiamata dà il nome di chi chiama: va alla parte delle chiamate, non alle notifiche
+        if (sbn.notification.category == Notification.CATEGORY_CALL) {
+            CallMonitor.name(sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+        }
         AppSettings.markSeen(this, sbn.packageName)
         // Ogni orologio ha le sue scelte: si inoltra a chi la vuole
         val watches = WatchStore.all(this).filter { it.enabled && it.wants(sbn.packageName, phoneLocked()) }
