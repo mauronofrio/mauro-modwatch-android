@@ -20,7 +20,7 @@ object Installer {
         val progress = { p: Float, t: String -> Log.d("Installer", "$t ${(p * 100).toInt()}%"); progress0(p, t) }
         link.installing = true
         try {
-            progress(0f, "Fermo ModWatch")
+            progress(0f, "Fermo l'app sull'orologio")
             link.sendInstall("reset()")
             delay(1500)
             val now = System.currentTimeMillis()
@@ -55,7 +55,7 @@ object Installer {
                 delay(1000)
                 link.ask("1", 30_000)
             }
-            progress(1f, "Avvio ModWatch")
+            progress(1f, "Avvio Mauro ModWatch")
             link.sendInstall("load(${it.mauronofrio.modwatch.core.jsString(start)})")
             delay(3000)
         } catch (e: Throwable) {

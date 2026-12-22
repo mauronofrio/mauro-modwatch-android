@@ -41,9 +41,9 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
     LaunchedEffect(Unit) { Updater.refresh() }
 
     val update = updateFor(installed, check)
-    Section("ModWatch") {
+    Section("Mauro ModWatch") {
         Item(
-            if (installed != null) "ModWatch $installed" else "ModWatch",
+            if (installed != null) "Mauro ModWatch $installed" else "Mauro ModWatch",
             when {
                 installed == null && !connected -> "La versione si vede quando l'orologio è collegato"
                 update != null && installed == null -> "Non installato · ultima versione $update"
@@ -63,7 +63,7 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
                         progress = 0f to "Scarico da GitHub"
                         val files = Updater.download(a) { p -> progress = p * 0.1f to "Scarico da GitHub" }
                         Installer.install(link, files, a.release.start) { p, t -> progress = 0.1f + p * 0.9f to t }
-                        "ModWatch ${a.release.version} installato."
+                        "Mauro ModWatch ${a.release.version} installato."
                     }.getOrElse {
                         android.util.Log.e("Installer", "Installazione non riuscita", it)
                         "Installazione non riuscita: ${it.message ?: "errore"}. L'orologio è ripartito con la versione di prima: riprova vicino al telefono."
@@ -72,14 +72,14 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
                 }
             },
             modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
-        ) { Text(if (installed == null) "Installa ModWatch $update" else "Aggiorna a $update") }
+        ) { Text(if (installed == null) "Installa Mauro ModWatch $update" else "Aggiorna a $update") }
     }
 
     progress?.let { (p, text) ->
         AlertDialog(
             onDismissRequest = {},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-            title = { Text("Installo ModWatch ${update ?: ""}") },
+            title = { Text("Installo Mauro ModWatch ${update ?: ""}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
@@ -93,7 +93,7 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
     result?.let { r ->
         AlertDialog(
             onDismissRequest = { result = null },
-            title = { Text("ModWatch") },
+            title = { Text("Mauro ModWatch") },
             text = { Text(r) },
             confirmButton = { TextButton(onClick = { result = null }) { Text("OK") } }
         )
