@@ -50,7 +50,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
-            .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            .verticalScroll(rememberScrollState()).padding(start = 15.dp, end = 15.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         TopBar("Impostazioni", onBack = onBack)
