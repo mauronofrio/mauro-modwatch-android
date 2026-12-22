@@ -27,6 +27,10 @@ object AppSettings {
     fun weatherMessage(ctx: Context): String? = prefs(ctx).getString("weatherMessage", null)
     fun setWeatherMessage(ctx: Context, js: String) = prefs(ctx).edit().putString("weatherMessage", js).apply()
 
+    /** L'avviso su Gadgetbridge è già stato visto. */
+    fun gadgetbridgeSeen(ctx: Context) = prefs(ctx).getBoolean("gbSeen", false)
+    fun setGadgetbridgeSeen(ctx: Context) = prefs(ctx).edit().putBoolean("gbSeen", true).apply()
+
     /** Collegamento in pausa per lo sviluppo (DevReceiver): si azzera al riavvio del telefono. */
     fun paused(ctx: Context) = prefs(ctx).getBoolean("paused", false)
     fun setPaused(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("paused", on).apply()

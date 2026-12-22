@@ -124,6 +124,7 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
         } else if (watches.isEmpty()) {
             Empty(onPair = ::add)
         } else {
+            SetupCard()
             watches.forEach { w ->
                 // Collegato: si aprono le opzioni. Scollegato: si prova a collegarlo (riaccendendo il collegamento se era spento)
                 WatchCard(w, states[w.address], updateFor(states[w.address]?.modwatch, check), onOptions = { onOpen(w.address) }) {
