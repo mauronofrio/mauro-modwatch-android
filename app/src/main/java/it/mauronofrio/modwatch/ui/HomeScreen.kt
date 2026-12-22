@@ -51,6 +51,7 @@ import it.mauronofrio.modwatch.core.WatchInfo
 import it.mauronofrio.modwatch.core.Watches
 import it.mauronofrio.modwatch.link.Connection
 import it.mauronofrio.modwatch.link.WatchHub
+import it.mauronofrio.modwatch.link.WatchService
 import it.mauronofrio.modwatch.link.WatchState
 import it.mauronofrio.modwatch.pair.Pairing
 import java.text.DateFormat
@@ -117,7 +118,20 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
         } else if (watches.isEmpty()) {
             Empty(onPair = ::add)
         } else {
-            watches.forEach { w -> WatchCard(w, states[w.address]) { onOpen(w.address) } }
+            watches.forEach { w ->
+                // Collegato: si aprono le opzioni. Scollegato: si prova a collegarlo (riaccendendo il collegamento se era spento)
+                WatchCard(w, states[w.address], onOptions = { onOpen(w.address) }) {
+                    if (states[w.address]?.connection == Connection.CONNECTED && w.enabled) onOpen(w.address)
+                    else {
+                        if (!w.enabled) {
+                            WatchStore.update(ctx) { Watches.setEnabled(it, w.address, true) }
+                            watches = WatchStore.all(ctx)
+                        }
+                        WatchService.refresh(ctx)
+                        WatchHub.connectNow(w.address)
+                    }
+                }
+            }
             val full = watches.size >= Watches.MAX
             OutlinedButton(onClick = ::add, enabled = !full, modifier = Modifier.fillMaxWidth()) {
                 IconRes(R.drawable.ic_add, null)
@@ -161,7 +175,7 @@ private fun Empty(onPair: () -> Unit) =
 
 /** La scheda di un orologio: nome, stato, batteria grande con l'icona, dettagli in piccolo. */
 @Composable
-fun WatchCard(w: WatchInfo, s: WatchState?, onClick: () -> Unit) {
+fun WatchCard(w: WatchInfo, s: WatchState?, onOptions: () -> Unit, onClick: () -> Unit) {
     val (label, dot) = statusOf(s, w.enabled)
     val on = w.enabled && s?.connection == Connection.CONNECTED
     Surface(
@@ -172,6 +186,7 @@ fun WatchCard(w: WatchInfo, s: WatchState?, onClick: () -> Unit) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(w.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (!on) IconButton(onClick = onOptions) { IconRes(R.drawable.ic_gear, "Opzioni di ${w.name}") }
                 if (on) s?.battery?.let { level ->
                     BatteryIcon(level, s.charging, 16.dp)
                     Spacer(Modifier.size(8.dp))
@@ -182,7 +197,8 @@ fun WatchCard(w: WatchInfo, s: WatchState?, onClick: () -> Unit) {
                 StatusDot(dot)
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    listOfNotNull(label, if (on && s?.charging == true) "in carica" else null).joinToString(" · "),
+                    listOfNotNull(label, if (on && s?.charging == true) "in carica" else null,
+                        if (!on && s?.connection != Connection.CONNECTING) "tocca per collegare" else null).joinToString(" · "),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

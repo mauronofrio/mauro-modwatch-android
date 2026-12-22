@@ -31,6 +31,9 @@ object WatchHub {
 
     internal fun forget(address: String) = _states.update { it - address }
 
+    /** Prova subito a collegare un orologio (se ha già un collegamento in attesa). */
+    fun connectNow(address: String) = links[address]?.connectNow()
+
     /** Esegue un comando JavaScript su un solo orologio (se non è collegato, al collegamento). */
     fun sendTo(address: String, js: String) = links[address]?.send(js)
 

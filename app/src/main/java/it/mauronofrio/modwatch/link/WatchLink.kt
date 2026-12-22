@@ -109,8 +109,16 @@ class WatchLink(private val context: Context, private val address: String) {
     }
 
     /** Nuovo tentativo tra 2 s, finché il servizio è attivo. */
+    private val retryConnect = Runnable { connect() }
+
     private fun retry() {
-        if (active) h.postDelayed({ connect() }, 2000)
+        if (active) h.postDelayed(retryConnect, 2000)
+    }
+
+    /** Prova subito, senza aspettare il prossimo tentativo (tocco sulla scheda dell'orologio). */
+    fun connectNow() = h.post {
+        h.removeCallbacks(retryConnect)
+        connect()
     }
 
     private fun reset() {
