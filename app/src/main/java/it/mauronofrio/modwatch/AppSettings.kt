@@ -12,6 +12,10 @@ object AppSettings {
     fun threshold(ctx: Context) = prefs(ctx).getInt("threshold", 15)
     fun setThreshold(ctx: Context, t: Int) = prefs(ctx).edit().putInt("threshold", t).apply()
 
+    /** Collegamento in pausa per lo sviluppo (DevReceiver): si azzera al riavvio del telefono. */
+    fun paused(ctx: Context) = prefs(ctx).getBoolean("paused", false)
+    fun setPaused(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("paused", on).apply()
+
     /** App che hanno mandato notifiche: in cima all'elenco della schermata Notifiche. */
     fun seenApps(ctx: Context): Set<String> = prefs(ctx).getStringSet("seen", emptySet())!!
     fun markSeen(ctx: Context, pkg: String) {

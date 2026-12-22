@@ -52,7 +52,8 @@ class WatchService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val wanted = WatchStore.all(this).filter { it.enabled }.map { it.address }.toSet()
+        val wanted = if (AppSettings.paused(this)) emptySet()
+            else WatchStore.all(this).filter { it.enabled }.map { it.address }.toSet()
         for (a in WatchHub.links.keys - wanted) {
             WatchHub.links.remove(a)?.close()
             lowBattery.remove(a)
@@ -113,7 +114,7 @@ class WatchService : Service() {
 
         /** Allinea il servizio all'elenco degli orologi: lo avvia, aggiorna i collegamenti o lo ferma. */
         fun refresh(ctx: Context) {
-            if (WatchStore.all(ctx).any { it.enabled }) ctx.startForegroundService(Intent(ctx, WatchService::class.java))
+            if (!AppSettings.paused(ctx) && WatchStore.all(ctx).any { it.enabled }) ctx.startForegroundService(Intent(ctx, WatchService::class.java))
             else ctx.stopService(Intent(ctx, WatchService::class.java))
         }
     }

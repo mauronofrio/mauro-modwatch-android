@@ -57,6 +57,15 @@
             </intent-filter>
         </service>
         <receiver
+            android:name=".link.DevReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="it.mauronofrio.modwatch.PAUSE" />
+                <action android:name="it.mauronofrio.modwatch.RESUME" />
+            </intent-filter>
+        </receiver>
+        <receiver
             android:name=".link.RestartReceiver"
             android:exported="false">
             <intent-filter>
