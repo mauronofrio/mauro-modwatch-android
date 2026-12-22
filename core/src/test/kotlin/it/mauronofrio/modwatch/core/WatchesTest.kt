@@ -107,4 +107,12 @@ class WatchesTest {
 
     @Test
     fun plusMessengerIsWellKnown() = assertEquals(true, a.wants("org.telegram.plus"))
+
+    @Test
+    fun callsAreOnByDefaultAndPerWatch() {
+        assertEquals(true, a.calls)
+        val l = Watches.setCalls(listOf(a, b), a.address, false)
+        assertFalse(l[0].calls)
+        assertEquals(true, l[1].calls)
+    }
 }

@@ -69,6 +69,8 @@ fun requestStatus(): String =
 sealed interface WatchMessage {
     data class Status(val battery: Int, val charging: Boolean) : WatchMessage
     data class Version(val firmware: String) : WatchMessage
+    /** Un comando per la chiamata dall'orologio, per esempio "REJECT". */
+    data class Call(val action: String) : WatchMessage
     data class Other(val type: String) : WatchMessage
 }
 
@@ -87,6 +89,7 @@ fun parseLine(line: String): WatchMessage? {
             WatchMessage.Status(bat, chg?.booleanOrNull ?: (chg?.intOrNull == 1))
         }
         "ver" -> WatchMessage.Version(str("fw") ?: return null)
+        "call" -> WatchMessage.Call(str("n") ?: return null)
         else -> WatchMessage.Other(type)
     }
 }

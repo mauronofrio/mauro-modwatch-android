@@ -19,6 +19,7 @@ data class WatchInfo(
     val mutedApps: Set<String> = emptySet(),
     val extraApps: Set<String> = emptySet(),
     val onlyWhenLocked: Boolean = true,
+    val calls: Boolean = true,
 ) {
     /** L'app [pkg] è accesa per questo orologio (indipendentemente dall'interruttore generale)? */
     fun appOn(pkg: String) = pkg !in mutedApps && (pkg in extraApps || pkg in PopularApps.PACKAGES)
@@ -53,6 +54,8 @@ object Watches {
 
     fun setNotifications(list: List<WatchInfo>, address: String, on: Boolean) =
         change(list, address) { it.copy(notifications = on) }
+
+    fun setCalls(list: List<WatchInfo>, address: String, on: Boolean) = change(list, address) { it.copy(calls = on) }
 
     fun setOnlyWhenLocked(list: List<WatchInfo>, address: String, on: Boolean) =
         change(list, address) { it.copy(onlyWhenLocked = on) }
