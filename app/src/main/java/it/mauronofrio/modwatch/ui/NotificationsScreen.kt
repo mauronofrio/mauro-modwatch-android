@@ -131,6 +131,10 @@ fun NotificationsScreen(address: String, calls: Boolean = false, onBack: () -> U
                 } else Item("Inoltra le notifiche", if (on) "Arrivano su questo orologio" else "Spente su questo orologio") {
                     Switch(on, { v -> change { Watches.setNotifications(it, address, v) } })
                 }
+                if (on && !calls) Item("Elimina anche sul telefono",
+                    if (w.dismissOnPhone) "Eliminata sull'orologio, sparisce anche dal telefono" else "Sul telefono resta") {
+                    Switch(w.dismissOnPhone, { v -> change { Watches.setDismissOnPhone(it, address, v) } })
+                }
                 if (on && !calls) Item(
                     "Solo con il telefono bloccato",
                     if (w.onlyWhenLocked) "Se stai usando il telefono, l'orologio non vibra" else "Arrivano anche mentre usi il telefono"

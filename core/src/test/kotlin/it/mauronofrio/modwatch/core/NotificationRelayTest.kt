@@ -11,7 +11,7 @@ class NotificationRelayTest {
 
     @Test
     fun forwardsWithAppNameTitleAndBody() = assertEquals(
-        mapOf("t" to "notify", "id" to 1, "src" to "WhatsApp", "title" to "Giulia", "body" to "Ci vediamo alle otto?", "sender" to null),
+        mapOf("t" to "notify", "id" to 1, "src" to "WhatsApp", "title" to "Giulia", "body" to "Ci vediamo alle otto?", "sender" to null, "reply" to null),
         NotificationRelay("me").posted(n(), all)
     )
 
@@ -61,4 +61,25 @@ class NotificationRelayTest {
 
     @Test
     fun removalOfANotificationNeverSentIsIgnored() = assertNull(NotificationRelay("me").removed("mai"))
+
+    @Test
+    fun aNotificationYouCanAnswerSaysSo() {
+        val r = NotificationRelay("me")
+        assertEquals(true, r.posted(n().copy(canReply = true), all)!!["reply"])
+        assertNull(r.posted(n(key = "k2").copy(canReply = false), all)!!["reply"])
+    }
+
+    @Test
+    fun theWatchNumberLeadsBackToTheNotification() {
+        val r = NotificationRelay("me")
+        r.posted(n(), all); r.posted(n(key = "k2"), all)
+        assertEquals("k2", r.keyOf(2))
+        assertNull(r.keyOf(99))
+    }
+
+    @Test
+    fun repliesAndDismissFromTheWatch() {
+        assertEquals(WatchMessage.NotifyAction(7, "REPLY", "Arrivo"), parseLine("{\"t\":\"notify\",\"id\":7,\"n\":\"REPLY\",\"msg\":\"Arrivo\"}"))
+        assertEquals(WatchMessage.NotifyAction(8, "DISMISS", null), parseLine("{\"t\":\"notify\",\"id\":8,\"n\":\"DISMISS\"}"))
+    }
 }

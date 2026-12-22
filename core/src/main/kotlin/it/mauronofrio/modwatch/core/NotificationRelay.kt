@@ -11,6 +11,7 @@ data class PhoneNotification(
     val ongoing: Boolean = false,
     val groupSummary: Boolean = false,
     val category: String? = null,
+    val canReply: Boolean = false,      // la notifica ha una risposta (WhatsApp, Telegram...)
 )
 
 /**
@@ -32,8 +33,12 @@ class NotificationRelay(private val ownPackage: String) {
         if (sent[n.key] == content) return null
         sent[n.key] = content
         val id = ids.getOrPut(n.key) { nextId++ }
-        return linkedMapOf("t" to "notify", "id" to id, "src" to n.app, "title" to title, "body" to body, "sender" to n.sender)
+        return linkedMapOf("t" to "notify", "id" to id, "src" to n.app, "title" to title, "body" to body, "sender" to n.sender,
+            "reply" to if (n.canReply) true else null)
     }
+
+    /** La notifica del telefono a cui corrisponde il numero usato sull'orologio. */
+    fun keyOf(id: Int): String? = ids.entries.firstOrNull { it.value == id }?.key
 
     /** Notifica chiusa o letta sul telefono: l'orologio lo sa solo se l'aveva ricevuta. */
     fun removed(key: String): Map<String, Any?>? {

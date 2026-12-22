@@ -23,6 +23,7 @@ data class WatchInfo(
     val appCalls: Boolean = true,        // chiamate delle app (WhatsApp, Telegram...)
     val callMuted: Set<String> = emptySet(),
     val callExtra: Set<String> = emptySet(),
+    val dismissOnPhone: Boolean = true,  // eliminata sull'orologio: cancellata anche sul telefono
 ) {
     /** Le chiamate dell'app [pkg] squillano su questo orologio? Di serie le app note (CallApps). */
     fun callAppOn(pkg: String) = pkg !in callMuted && (pkg in callExtra || pkg in CallApps.DEFAULT)
@@ -63,6 +64,8 @@ object Watches {
         change(list, address) { it.copy(notifications = on) }
 
     fun setCalls(list: List<WatchInfo>, address: String, on: Boolean) = change(list, address) { it.copy(calls = on) }
+
+    fun setDismissOnPhone(list: List<WatchInfo>, address: String, on: Boolean) = change(list, address) { it.copy(dismissOnPhone = on) }
 
     fun setAppCalls(list: List<WatchInfo>, address: String, on: Boolean) = change(list, address) { it.copy(appCalls = on) }
 

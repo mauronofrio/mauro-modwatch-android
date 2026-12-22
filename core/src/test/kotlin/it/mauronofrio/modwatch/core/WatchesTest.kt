@@ -115,4 +115,10 @@ class WatchesTest {
         assertFalse(l[0].calls)
         assertEquals(true, l[1].calls)
     }
+
+    @Test
+    fun deletingOnTheWatchDeletesOnThePhoneByDefault() {
+        assertEquals(true, a.dismissOnPhone)
+        assertFalse(Watches.setDismissOnPhone(listOf(a), a.address, false)[0].dismissOnPhone)
+    }
 }
