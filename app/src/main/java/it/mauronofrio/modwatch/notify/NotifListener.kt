@@ -15,6 +15,7 @@ import it.mauronofrio.modwatch.core.CallNotification
 import it.mauronofrio.modwatch.core.NotificationRelay
 import it.mauronofrio.modwatch.core.PhoneNotification
 import it.mauronofrio.modwatch.core.gb
+import it.mauronofrio.modwatch.core.watchAppName
 import it.mauronofrio.modwatch.link.WatchHub
 
 /**
@@ -36,7 +37,7 @@ class NotifListener : NotificationListenerService() {
             val caller = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
             if (CallMonitor.isPhoneApp(this, sbn.packageName)) CallMonitor.name(caller)
             else CallMonitor.appCallPosted(this, CallNotification(
-                key = sbn.key, pkg = sbn.packageName, app = appName(this, sbn.packageName), caller = caller,
+                key = sbn.key, pkg = sbn.packageName, app = watchAppName(sbn.packageName, appName(this, sbn.packageName)), caller = caller,
                 category = n.category, callType = n.extras.getInt("android.callType", 0),
                 fullScreen = n.fullScreenIntent != null, actions = n.actions?.map { it.title?.toString().orEmpty() } ?: emptyList()
             ), n.actions?.map { it.actionIntent } ?: emptyList())
@@ -51,7 +52,7 @@ class NotifListener : NotificationListenerService() {
         val phone = PhoneNotification(
             key = sbn.key,
             pkg = sbn.packageName,
-            app = appName(this, sbn.packageName),
+            app = watchAppName(sbn.packageName, appName(this, sbn.packageName)),
             title = (x.getCharSequence(Notification.EXTRA_TITLE) ?: x.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE))?.toString(),
             text = text?.toString(),
             ongoing = n.flags and Notification.FLAG_ONGOING_EVENT != 0,

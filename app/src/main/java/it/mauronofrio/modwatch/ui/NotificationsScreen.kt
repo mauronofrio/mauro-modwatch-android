@@ -57,16 +57,23 @@ import kotlinx.coroutines.withContext
 
 private class PhoneApp(val pkg: String, val name: String, val icon: ImageBitmap, val seen: Boolean)
 
-/** Le notifiche di un orologio: accesso (di Android, unico per tutti), interruttore, app per app. */
+/**
+ * Le notifiche di un orologio, o con [calls] le chiamate delle app: accesso alle notifiche (di Android,
+ * unico per tutti: anche le chiamate delle app si riconoscono dalle loro notifiche), interruttore, app per app.
+ */
 @OptIn(ExperimentalMaterial3Api::class)   // PrimaryTabRow: il componente ufficiale per le schede
 @Composable
-fun NotificationsScreen(address: String, onBack: () -> Unit) {
+fun NotificationsScreen(address: String, calls: Boolean = false, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var access by remember { mutableStateOf(NotifListener.hasAccess(ctx)) }
     var watch by remember { mutableStateOf(WatchStore.get(ctx, address)) }
     val w = watch ?: return
-    val on = w.notifications
+    val on = if (calls) w.appCalls else w.notifications
+    fun appOn(pkg: String) = if (calls) w.callAppOn(pkg) else w.appOn(pkg)
+    val what = if (calls) "le chiamate" else "le notifiche"
     fun change(f: (List<WatchInfo>) -> List<WatchInfo>) { WatchStore.update(ctx, f); watch = WatchStore.get(ctx, address) }
+    fun setApp(pkg: String, v: Boolean) = change { if (calls) Watches.setCallApp(it, address, pkg, v) else Watches.setMuted(it, address, pkg, !v) }
+    fun setAll(pkgs: List<String>, v: Boolean) = change { if (calls) Watches.setAllCallApps(it, address, pkgs, v) else Watches.setAll(it, address, pkgs, v) }
     var query by remember { mutableStateOf("") }
     LifecycleResumeEffect(Unit) { access = NotifListener.hasAccess(ctx); onPauseOrDispose {} }
 
@@ -87,8 +94,8 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
     var tab by remember { mutableIntStateOf(0) }
     val haptic = LocalHapticFeedback.current
     var askAll by remember { mutableStateOf<Boolean?>(null) }      // conferma per Attiva (true) / Disattiva (false) tutte
-    val active = apps.filter { w.appOn(it.pkg) }
-    val inactive = apps.filter { !w.appOn(it.pkg) }
+    val active = apps.filter { appOn(it.pkg) }
+    val inactive = apps.filter { !appOn(it.pkg) }
     val shown = listOf(apps, active, inactive)[tab].filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
 
     LazyColumn(
@@ -96,7 +103,7 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { TopBar("Notifiche", onBack = onBack) }
+        item { TopBar(if (calls) "Chiamate delle app" else "Notifiche", onBack = onBack) }
         item {
             Text("Su ${w.name}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp))
@@ -119,10 +126,12 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
             }
         } else item {
             Section(null) {
-                Item("Inoltra le notifiche", if (on) "Arrivano su questo orologio" else "Spente su questo orologio") {
+                if (calls) Item("Chiamate delle app", if (on) "Squillano su questo orologio" else "Spente su questo orologio") {
+                    Switch(on, { v -> change { Watches.setAppCalls(it, address, v) } })
+                } else Item("Inoltra le notifiche", if (on) "Arrivano su questo orologio" else "Spente su questo orologio") {
                     Switch(on, { v -> change { Watches.setNotifications(it, address, v) } })
                 }
-                if (on) Item(
+                if (on && !calls) Item(
                     "Solo con il telefono bloccato",
                     if (w.onlyWhenLocked) "Se stai usando il telefono, l'orologio non vibra" else "Arrivano anche mentre usi il telefono"
                 ) {
@@ -152,9 +161,10 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
             item {
                 Text(when {
                     apps.isEmpty() -> "Carico le app…"
-                    tab == 1 && active.isEmpty() -> "Nessuna app attiva: non arriverà nessuna notifica."
-                    tab == 2 && inactive.isEmpty() -> "Nessuna app disattivata: le notifiche arrivano da tutte."
+                    tab == 1 && active.isEmpty() -> "Nessuna app attiva: non arriverà niente."
+                    tab == 2 && inactive.isEmpty() -> "Nessuna app disattivata: $what arrivano da tutte."
                     shown.isEmpty() -> "Nessuna app trovata."
+                    tab == 0 && calls -> "Di serie squillano WhatsApp, Telegram e le sue versioni, Instagram, Signal, Messenger, Teams e le altre app di chiamata più diffuse."
                     tab == 0 -> "Di serie sono accese le app più diffuse: messaggi, email, social, calendario e telefono. Accendi le altre che ti servono."
                     else -> ""
                 },
@@ -162,7 +172,7 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
                     modifier = Modifier.padding(horizontal = 4.dp))
             }
             items(shown, key = { it.pkg }) { app ->
-                val enabled = w.appOn(app.pkg)
+                val enabled = appOn(app.pkg)
                 Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Image(app.icon, null, Modifier.size(36.dp))
@@ -172,7 +182,7 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
                             if (app.seen) Text("Ha mandato notifiche", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(enabled, { v -> change { Watches.setMuted(it, address, app.pkg, !v) } })
+                        Switch(enabled, { v -> setApp(app.pkg, v) })
                     }
                 }
             }
@@ -185,14 +195,14 @@ fun NotificationsScreen(address: String, onBack: () -> Unit) {
             title = { Text(if (all) "Attivare tutte le app?" else "Disattivare tutte le app?") },
             text = {
                 Text(
-                    if (all) "Su ${w.name} arriveranno le notifiche di tutte le ${apps.size} app del telefono."
-                    else "Su ${w.name} non arriverà nessuna notifica finché non accendi qualche app."
+                    if (all) "Su ${w.name} arriveranno $what di tutte le ${apps.size} app del telefono."
+                    else "Su ${w.name} non arriveranno $what finché non accendi qualche app."
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    change { Watches.setAll(it, address, apps.map { a -> a.pkg }, all) }
+                    setAll(apps.map { a -> a.pkg }, all)
                     askAll = null
                 }) { Text(if (all) "Attiva tutte" else "Disattiva tutte") }
             },

@@ -50,7 +50,7 @@ import java.util.Date
 
 /** Un orologio: stato e batteria, nome, collegamento attivo, dimentica. */
 @Composable
-fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotifications: () -> Unit) {
+fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotifications: () -> Unit, onAppCalls: () -> Unit) {
     val ctx = LocalContext.current
     var watch by remember { mutableStateOf(WatchStore.get(ctx, address)) }
     val states by WatchHub.states.collectAsStateWithLifecycle()
@@ -116,11 +116,11 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         Section("Funzioni") {
             val callsOk = CallMonitor.hasPermissions(ctx) || !w.calls
             Item(
-                "Chiamate",
+                "Chiamate telefoniche",
                 when {
                     !w.calls -> "Spente"
                     !callsOk -> "Tocca per concedere il permesso Telefono"
-                    else -> "Telefono, WhatsApp, Telegram, Instagram e le altre app"
+                    else -> "Squillano sull'orologio, Rifiuta funziona"
                 },
                 onClick = if (!callsOk) ({ phonePermission.launch(CallMonitor.PERMISSIONS) }) else null
             ) {
@@ -130,7 +130,16 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                     if (v && !CallMonitor.hasPermissions(ctx)) phonePermission.launch(CallMonitor.PERMISSIONS)
                 })
             }
-            if (w.calls && on) Item("Chiamata di prova", "Squilla sull'orologio: prova Rifiuta", onClick = { CallMonitor.test(ctx, address) }) { Chevron() }
+            Item(
+                "Chiamate delle app",
+                when {
+                    !NotifListener.hasAccess(ctx) -> "Accesso alle notifiche da concedere"
+                    !w.appCalls -> "Spente"
+                    else -> "WhatsApp, Telegram, Instagram e le altre: scegli quali"
+                },
+                onClick = onAppCalls
+            ) { Chevron() }
+            if ((w.calls || w.appCalls) && on) Item("Chiamata di prova", "Squilla sull'orologio: prova Rifiuta", onClick = { CallMonitor.test(ctx, address) }) { Chevron() }
             Item(
                 "Notifiche",
                 when {

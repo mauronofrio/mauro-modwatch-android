@@ -31,7 +31,7 @@ private val decline = Regex("rifiut|declin|reject|ignor|riaggancia|hang ?up|term
 /** Quale pulsante rifiuta la chiamata, dalle parole del titolo. */
 fun declineAction(titles: List<String>): Int? = titles.indexOfFirst { decline.containsMatchIn(it) }.takeIf { it >= 0 }
 
-/** Una chiamata delle app alla volta verso l'orologio: sotto il nome compare l'app da cui arriva. */
+/** Una chiamata delle app alla volta verso l'orologio, con l'app da cui arriva ([CallNotification.app], da cui l'icona). */
 class AppCalls {
     var ringingKey: String? = null
         private set
@@ -42,7 +42,7 @@ class AppCalls {
             if (ringingKey == n.key && caller == n.caller) null
             else {
                 ringingKey = n.key; caller = n.caller
-                linkedMapOf("t" to "call", "cmd" to "incoming", "name" to n.caller, "number" to n.app)
+                linkedMapOf("t" to "call", "cmd" to "incoming", "name" to n.caller, "src" to n.app)
             }
         }
         CallKind.ONGOING -> if (ringingKey == n.key) end() else null

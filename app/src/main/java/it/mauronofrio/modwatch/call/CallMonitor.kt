@@ -16,6 +16,7 @@ import it.mauronofrio.modwatch.WatchStore
 import it.mauronofrio.modwatch.core.AppCalls
 import it.mauronofrio.modwatch.core.CallNotification
 import it.mauronofrio.modwatch.core.CallRelay
+import it.mauronofrio.modwatch.core.WatchInfo
 import it.mauronofrio.modwatch.core.declineAction
 import it.mauronofrio.modwatch.core.gb
 import it.mauronofrio.modwatch.link.WatchHub
@@ -94,13 +95,15 @@ object CallMonitor {
     fun appCallPosted(ctx: Context, n: CallNotification, actions: List<PendingIntent?>) {
         app = ctx.applicationContext
         val m = appCalls.posted(n)
+        // Solo gli orologi che vogliono le chiamate di quest'app; la fine va a tutti (chi non l'aveva la ignora)
+        if (m?.get("cmd") == "incoming" && WatchStore.all(app).none { it.enabled && it.wantsCall(n.pkg) }) return
         if (appCalls.ringingKey == n.key) declineIntent = declineAction(n.actions)?.let { actions.getOrNull(it) }
-        send(m)
+        send(m) { it.wantsCall(n.pkg) || m?.get("cmd") != "incoming" }
     }
 
     fun appCallRemoved(key: String) {
         if (!::app.isInitialized) return
-        send(appCalls.removed(key))
+        send(appCalls.removed(key)) { true }
         if (appCalls.ringingKey == null) declineIntent = null
     }
 
@@ -124,9 +127,10 @@ object CallMonitor {
         runCatching { ctx.getSystemService(TelecomManager::class.java).endCall() }.onFailure { Log.w("CallMonitor", "Rifiuto non riuscito", it) }
     }
 
-    private fun send(m: Map<String, Any?>?) {
+    /** Agli orologi attivi che vogliono la chiamata: di serie quelli con le chiamate telefoniche accese. */
+    private fun send(m: Map<String, Any?>?, wants: (WatchInfo) -> Boolean = { it.calls }) {
         if (m == null) return
         val js = gb(m)
-        WatchStore.all(app).filter { it.enabled && it.calls }.forEach { WatchHub.sendTo(it.address, js) }
+        WatchStore.all(app).filter { it.enabled && wants(it) }.forEach { WatchHub.sendTo(it.address, js) }
     }
 }

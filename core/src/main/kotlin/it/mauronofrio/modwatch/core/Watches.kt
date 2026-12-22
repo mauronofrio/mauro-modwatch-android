@@ -19,8 +19,15 @@ data class WatchInfo(
     val mutedApps: Set<String> = emptySet(),
     val extraApps: Set<String> = emptySet(),
     val onlyWhenLocked: Boolean = true,
-    val calls: Boolean = true,
+    val calls: Boolean = true,           // chiamate telefoniche
+    val appCalls: Boolean = true,        // chiamate delle app (WhatsApp, Telegram...)
+    val callMuted: Set<String> = emptySet(),
+    val callExtra: Set<String> = emptySet(),
 ) {
+    /** Le chiamate dell'app [pkg] squillano su questo orologio? Di serie le app note (CallApps). */
+    fun callAppOn(pkg: String) = pkg !in callMuted && (pkg in callExtra || pkg in CallApps.DEFAULT)
+    fun wantsCall(pkg: String) = appCalls && callAppOn(pkg)
+
     /** L'app [pkg] è accesa per questo orologio (indipendentemente dall'interruttore generale)? */
     fun appOn(pkg: String) = pkg !in mutedApps && (pkg in extraApps || pkg in PopularApps.PACKAGES)
 
@@ -56,6 +63,18 @@ object Watches {
         change(list, address) { it.copy(notifications = on) }
 
     fun setCalls(list: List<WatchInfo>, address: String, on: Boolean) = change(list, address) { it.copy(calls = on) }
+
+    fun setAppCalls(list: List<WatchInfo>, address: String, on: Boolean) = change(list, address) { it.copy(appCalls = on) }
+
+    fun setCallApp(list: List<WatchInfo>, address: String, pkg: String, on: Boolean) = change(list, address) {
+        if (on) it.copy(callMuted = it.callMuted - pkg, callExtra = it.callExtra + pkg)
+        else it.copy(callMuted = it.callMuted + pkg, callExtra = it.callExtra - pkg)
+    }
+
+    fun setAllCallApps(list: List<WatchInfo>, address: String, pkgs: Collection<String>, on: Boolean) = change(list, address) {
+        if (on) it.copy(callMuted = emptySet(), callExtra = pkgs.toSet())
+        else it.copy(callMuted = pkgs.toSet() + CallApps.DEFAULT, callExtra = emptySet())
+    }
 
     fun setOnlyWhenLocked(list: List<WatchInfo>, address: String, on: Boolean) =
         change(list, address) { it.copy(onlyWhenLocked = on) }

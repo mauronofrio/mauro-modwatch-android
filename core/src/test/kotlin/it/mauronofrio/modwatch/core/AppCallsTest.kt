@@ -35,7 +35,7 @@ class AppCallsTest {
     @Test
     fun ringingOnTheWatchShowsTheApp() {
         val r = AppCalls()
-        assertEquals(mapOf("t" to "call", "cmd" to "incoming", "name" to "Giulia", "number" to "WhatsApp"), r.posted(n(callType = 1)))
+        assertEquals(mapOf("t" to "call", "cmd" to "incoming", "name" to "Giulia", "src" to "WhatsApp"), r.posted(n(callType = 1)))
         assertNull(r.posted(n(callType = 1)))                 // ripubblicata: niente di nuovo
         assertEquals(mapOf("t" to "call", "cmd" to "end"), r.posted(n(callType = 2)))   // risposta: si chiude
         assertNull(r.removed("k"))                            // già chiusa
