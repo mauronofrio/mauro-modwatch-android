@@ -1,0 +1,64 @@
+package it.mauronofrio.modwatch.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class NotificationRelayTest {
+    private val all: (String) -> Boolean = { true }
+    private fun n(key: String = "k1", text: String? = "Ci vediamo alle otto?", title: String? = "Giulia", pkg: String = "com.whatsapp") =
+        PhoneNotification(key, pkg, "WhatsApp", title, text)
+
+    @Test
+    fun forwardsWithAppNameTitleAndBody() = assertEquals(
+        mapOf("t" to "notify", "id" to 1, "src" to "WhatsApp", "title" to "Giulia", "body" to "Ci vediamo alle otto?", "sender" to null),
+        NotificationRelay("me").posted(n(), all)
+    )
+
+    @Test
+    fun cutsLongTitleAndBody() {
+        val m = NotificationRelay("me").posted(n(title = "t".repeat(100), text = "b".repeat(500)), all)!!
+        assertEquals(80, (m["title"] as String).length)
+        assertEquals(400, (m["body"] as String).length)
+    }
+
+    @Test
+    fun theSameNotificationRepostedIsNotSentAgain() {
+        val r = NotificationRelay("me")
+        r.posted(n(), all)
+        assertNull(r.posted(n(), all))
+    }
+
+    @Test
+    fun anUpdatedMessageKeepsItsId() {
+        val r = NotificationRelay("me")
+        r.posted(n(), all)
+        r.posted(n(key = "k2"), all)
+        val m = r.posted(n(text = "Anzi alle nove"), all)!!
+        assertEquals(1, m["id"])
+        assertEquals("Anzi alle nove", m["body"])
+    }
+
+    @Test
+    fun skipsWhatShouldNotReachTheWatch() {
+        val r = NotificationRelay("me")
+        assertNull(r.posted(n().copy(ongoing = true), all))
+        assertNull(r.posted(n().copy(groupSummary = true), all))
+        assertNull(r.posted(n(title = null, text = null), all))
+        assertNull(r.posted(n(title = " ", text = ""), all))
+        assertNull(r.posted(n().copy(category = "call"), all))
+        assertNull(r.posted(n(pkg = "me"), all))
+        assertNull(r.posted(n(), { it != "com.whatsapp" }))
+    }
+
+    @Test
+    fun removalOfAForwardedNotification() {
+        val r = NotificationRelay("me")
+        r.posted(n(), all)
+        assertEquals(mapOf("t" to "notify-", "id" to 1), r.removed("k1"))
+        assertNull(r.removed("k1"))
+    }
+
+    @Test
+    fun removalOfANotificationNeverSentIsIgnored() = assertNull(NotificationRelay("me").removed("mai"))
+}
