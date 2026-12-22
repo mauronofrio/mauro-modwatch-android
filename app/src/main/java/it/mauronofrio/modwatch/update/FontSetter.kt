@@ -24,15 +24,18 @@ object FontSetter {
 
     private const val ERASE = "(require('Storage').list(/^mwfont\\./).forEach(f=>require('Storage').erase(f)),1)"
 
+    /** Il pacchetto di un font pubblicato (scaricato una volta). */
+    suspend fun download(ctx: Context, font: FontFile): ByteArray {
+        val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error("Versione non trovata")
+        return Updater.font(ctx, a, font)
+    }
+
     /**
-     * Toglie il font attuale e scrive [font] (null = quello di serie), poi ricarica ModWatch.
+     * Toglie il font attuale e scrive quello del pacchetto [pack] (null = quello di serie), poi ricarica ModWatch.
      * mwfont.json va per ultimo: finché manca, ModWatch usa il carattere di serie.
      */
-    suspend fun set(ctx: Context, link: WatchLink, font: FontFile?, progress: (Float) -> Unit) {
-        val files = font?.let { f ->
-            val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error("Versione non trovata")
-            unpackFiles(Updater.font(ctx, a, f)).entries.sortedBy { it.key == "mwfont.json" }
-        }.orEmpty()
+    suspend fun set(link: WatchLink, pack: ByteArray?, progress: (Float) -> Unit) {
+        val files = pack?.let { unpackFiles(it).entries.sortedBy { e -> e.key == "mwfont.json" } }.orEmpty()
         link.installing = true
         try {
             link.ask(ERASE, 30_000) ?: error("L'orologio non risponde")
