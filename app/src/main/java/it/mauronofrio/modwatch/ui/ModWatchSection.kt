@@ -33,7 +33,7 @@ fun updateFor(installed: String?, check: Updater.Check): String? =
 
 /** ModWatch sull'orologio: versione installata e, se c'è, il pulsante per aggiornare. */
 @Composable
-fun ModWatchSection(address: String, installed: String?, firmware: String?, connected: Boolean) {
+fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
     val scope = rememberCoroutineScope()
     val check by Updater.check.collectAsStateWithLifecycle()
     var progress by remember { mutableStateOf<Pair<Float, String>?>(null) }
@@ -54,7 +54,6 @@ fun ModWatchSection(address: String, installed: String?, firmware: String?, conn
             },
             onClick = if (check is Updater.Check.Failed) ({ scope.launch { Updater.refresh(force = true) } }) else null
         )
-        firmware?.let { Item("Firmware del Bangle", it) }
         val a = (check as? Updater.Check.Found)?.available
         if (update != null && a != null && connected) Button(
             onClick = {

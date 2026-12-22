@@ -117,7 +117,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
             }
         }
 
-        ModWatchSection(address, s?.modwatch, s?.firmware, on)
+        ModWatchSection(address, s?.modwatch, on)
 
         // Senza ModWatch sull'orologio le funzioni non servono: sbiadite e bloccate, si installa dal pulsante sopra
         val locked = on && s?.versionKnown == true && s.modwatch == null
@@ -168,6 +168,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         }
 
         if (on) Section("Dettagli") {
+            s?.firmware?.let { Item("Firmware del Bangle") { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             s?.timeSynced?.let {
                 Item("Ora sincronizzata") {
                     Text("alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)), color = MaterialTheme.colorScheme.onSurfaceVariant)
