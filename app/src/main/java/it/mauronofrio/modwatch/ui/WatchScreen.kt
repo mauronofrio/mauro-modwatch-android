@@ -147,7 +147,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                 },
                 onClick = onAppCalls
             ) { Chevron() }
-            if (on) Item("Quadranti", "Crea, modifica e scegli i quadranti", onClick = onEditor) { Chevron() }
+            if (on) Item("Quadranti", "Scegli, manda ed elimina i quadranti", onClick = onEditor) { Chevron() }
             // Il Bangle.js 2 non ha altoparlante: per farsi trovare vibra e accende lo schermo
             if (on) Item(if (ringing) "Ferma la ricerca" else "Trova l'orologio",
                 if (ringing) "Sta vibrando: tocca per fermarlo" else "Vibra e accende lo schermo finché non lo fermi",

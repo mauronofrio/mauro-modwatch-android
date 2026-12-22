@@ -61,11 +61,10 @@ fun EditorScreen(address: String, onBack: () -> Unit) {
                     settings.domStorageEnabled = true          // l'editor tiene i quadranti in localStorage
                     settings.allowFileAccess = true
                     addJavascriptInterface(Bridge(this, address), "ModWatchApp")
-                    // La lingua si sceglie nell'app (Orologio > Lingua): la scheda dell'editor non serve
+                    // Nell'app l'editor serve solo a scegliere, mandare, eliminare e aprire da file i quadranti:
+                    // la lingua è in Orologio > Lingua, crearli e modificarli spetterà a un programma per PC
                     webViewClient = object : WebViewClient() {
-                        override fun onPageFinished(view: WebView, url: String?) {
-                            view.evaluateJavascript("document.getElementById('t-lang').hidden=true", null)
-                        }
+                        override fun onPageFinished(view: WebView, url: String?) = view.evaluateJavascript(APP_MODE, null)
                     }
                     loadUrl(File(d, "index.html").toURI().toString())
                 }
@@ -73,6 +72,16 @@ fun EditorScreen(address: String, onBack: () -> Unit) {
         }
     }
 }
+
+private const val APP_MODE = """(function(){
+  function hide(e){ if (e) e.hidden = true; }
+  hide(document.querySelector('nav[role=tablist]'));
+  hide(document.getElementById('copy'));
+  hide(document.getElementById('link'));
+  var c = document.getElementById('screen');
+  c.style.pointerEvents = 'none'; c.removeAttribute('tabindex');
+  window.tab = function () {};
+})()"""
 
 /** Il ponte: l'editor chiede, l'app chiede all'orologio e risponde con __mwReply(id, json, errore). */
 private class Bridge(private val web: WebView, private val address: String) {
