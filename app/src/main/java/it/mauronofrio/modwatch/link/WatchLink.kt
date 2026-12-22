@@ -91,6 +91,7 @@ class WatchLink(private val context: Context, private val address: String) {
         val id = nextId.getAndIncrement()
         val d = CompletableDeferred<String?>()
         waiting[id] = d
+        Log.d(TAG, "Domanda $id: ${expr.take(60)}")
         sendNow(query(id, expr))
         try {
             return withTimeout(timeoutMs) { d.await() }
@@ -166,6 +167,8 @@ class WatchLink(private val context: Context, private val address: String) {
             Flow.RESUME -> { queue.resume(); pump() }
             null -> {}
         }
+        if (installing) r.lines.forEach { Log.d(TAG, "RX $it") }
+        if (installing && r.flow != null) Log.d(TAG, "Flusso ${r.flow}")
         for (line in r.lines) when (val m = parseLine(line)) {
             is WatchMessage.Status -> WatchHub.update(address) { it.copy(battery = m.battery, charging = m.charging) }
             is WatchMessage.Version -> WatchHub.update(address) { it.copy(firmware = m.firmware, modwatch = m.modwatch) }

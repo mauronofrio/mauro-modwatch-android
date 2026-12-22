@@ -6,6 +6,7 @@ import it.mauronofrio.modwatch.core.requestStatus
 import it.mauronofrio.modwatch.core.setTime
 import it.mauronofrio.modwatch.core.writeCommands
 import it.mauronofrio.modwatch.link.WatchLink
+import android.util.Log
 import kotlinx.coroutines.delay
 import java.util.TimeZone
 
@@ -15,7 +16,8 @@ import java.util.TimeZone
  * di avvio e avvia l'app. Intanto le notifiche e i comandi normali per quell'orologio si scartano.
  */
 object Installer {
-    suspend fun install(link: WatchLink, files: Map<String, ByteArray>, start: String, progress: (Float, String) -> Unit) {
+    suspend fun install(link: WatchLink, files: Map<String, ByteArray>, start: String, progress0: (Float, String) -> Unit) {
+        val progress = { p: Float, t: String -> Log.d("Installer", "$t ${(p * 100).toInt()}%"); progress0(p, t) }
         link.installing = true
         try {
             progress(0f, "Fermo ModWatch")

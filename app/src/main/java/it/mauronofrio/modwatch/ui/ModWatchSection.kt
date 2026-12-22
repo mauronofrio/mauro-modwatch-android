@@ -67,7 +67,7 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
                         val files = Updater.download(a) { p -> progress = p * 0.1f to "Scarico da GitHub" }
                         Installer.install(link, files, a.release.start) { p, t -> progress = 0.1f + p * 0.9f to t }
                         "ModWatch ${a.release.version} installato."
-                    }.getOrElse { "Installazione non riuscita: ${it.message ?: "errore"}. Riprova vicino all'orologio." }
+                    }.getOrElse { android.util.Log.e("Installer", "Installazione non riuscita", it); "Installazione non riuscita: ${it.message ?: "errore"}. Riprova vicino all'orologio." }
                     progress = null
                 }
             }) { Text(if (installed == null) "Installa" else "Aggiorna") }

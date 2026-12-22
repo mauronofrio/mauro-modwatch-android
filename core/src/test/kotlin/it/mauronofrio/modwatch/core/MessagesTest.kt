@@ -54,4 +54,12 @@ class MessagesTest {
         assertTrue(js.contains("t:\"ver\"") && js.contains("process.env.VERSION"))
         assertTrue(js.contains("t:\"status\"") && js.contains("E.getBattery()") && js.contains("Bangle.isCharging()"))
     }
+
+    @Test
+    fun theConsolePromptBeforeAMessageIsIgnored() {
+        // Dopo reset() l'orologio ristampa il prompt e lo attacca alla riga successiva
+        assertEquals(WatchMessage.Reply(1, "1"), parseLine(">{\"t\":\"mwr\",\"id\":1,\"v\":1}"))
+        assertEquals(WatchMessage.Status(80, false), parseLine("> {\"t\":\"status\",\"bat\":80,\"chg\":0}"))
+        assertNull(parseLine("x{\"t\":\"status\",\"bat\":80}"))
+    }
 }

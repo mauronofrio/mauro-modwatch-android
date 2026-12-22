@@ -85,8 +85,10 @@ private val json = Json { isLenient = false }
 
 /** Interpreta una riga dell'orologio; null se non è un messaggio (eco, prompt, testo rotto). */
 fun parseLine(line: String): WatchMessage? {
-    if (!line.startsWith("{")) return null
-    val o = runCatching { json.parseToJsonElement(line) as? JsonObject }.getOrNull() ?: return null
+    // Il prompt della console (">") può precedere il messaggio, per esempio dopo reset()
+    val start = line.indexOf('{')
+    if (start < 0 || line.substring(0, start).any { it != '>' && !it.isWhitespace() }) return null
+    val o = runCatching { json.parseToJsonElement(line.substring(start)) as? JsonObject }.getOrNull() ?: return null
     fun str(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull
     val type = str("t") ?: return null
     return when (type) {
