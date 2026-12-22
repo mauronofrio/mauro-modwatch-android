@@ -90,22 +90,6 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
             } + (verifiedAt?.takeIf { !verifying }?.let { " · verificato alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) } ?: ""),
             onClick = { if (!verifying) verify() }
         ) { if (verifying) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
-        // Comandi dell'orologio (solo collegato)
-        if (connected && installed != null) {
-            Item("Avvia Mauro ModWatch", "Se sull'orologio c'è un'altra schermata", onClick = {
-                WatchHub.sendTo(address, "load(\"modwatch.app.js\")"); notice = "Mauro ModWatch avviato."
-            }) { Chevron() }
-            Item("Avvio automatico", when (autostart) {
-                null -> "Leggo l'impostazione dell'orologio…"
-                true -> "Si avvia all'accensione dell'orologio"
-                false -> "All'accensione parte il quadrante del Bangle"
-            }) {
-                Switch(autostart == true, { v ->
-                    WatchHub.sendTo(address, if (v) AUTOSTART_ON else AUTOSTART_OFF); autostart = v
-                }, enabled = autostart != null)
-            }
-        }
-        if (connected) Item("Riavvia l'orologio", "Si ricollega da solo dopo qualche secondo", onClick = { askReboot = true }) { Chevron() }
         val a = (check as? Updater.Check.Found)?.available
         if (update != null && a != null && connected) Button(
             onClick = {
@@ -125,6 +109,22 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
             },
             modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
         ) { Text(if (installed == null) "Installa Mauro ModWatch $update" else "Aggiorna a $update") }
+        // Comandi dell'orologio (solo collegato)
+        if (connected && installed != null) {
+            Item("Avvia Mauro ModWatch", "Se sull'orologio c'è un'altra schermata", onClick = {
+                WatchHub.sendTo(address, "load(\"modwatch.app.js\")"); notice = "Mauro ModWatch avviato."
+            }) { Chevron() }
+            Item("Avvio automatico", when (autostart) {
+                null -> "Leggo l'impostazione dell'orologio…"
+                true -> "Si avvia all'accensione dell'orologio"
+                false -> "All'accensione parte il quadrante del Bangle"
+            }) {
+                Switch(autostart == true, { v ->
+                    WatchHub.sendTo(address, if (v) AUTOSTART_ON else AUTOSTART_OFF); autostart = v
+                }, enabled = autostart != null)
+            }
+        }
+        if (connected) Item("Riavvia l'orologio", "Si ricollega da solo dopo qualche secondo", onClick = { askReboot = true }) { Chevron() }
     }
 
     progress?.let { (p, text) ->
