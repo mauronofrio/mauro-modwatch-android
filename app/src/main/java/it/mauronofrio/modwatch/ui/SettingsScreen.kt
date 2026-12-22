@@ -2,6 +2,7 @@ package it.mauronofrio.modwatch.ui
 
 import android.app.NotificationManager
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import it.mauronofrio.modwatch.AppSettings
 import it.mauronofrio.modwatch.link.WatchService
 
+private const val APP_REPO = "https://github.com/mauronofrio/mauro-modwatch-android"
+private const val WATCH_REPO = "https://github.com/mauronofrio/mauro-modwatch"
+
 /** Impostazioni dell'app: notifiche e informazioni. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
@@ -41,6 +45,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         fixedHidden = ch?.importance == NotificationManager.IMPORTANCE_NONE
         onPauseOrDispose {}
     }
+    fun open(url: String) = ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     val version = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "" }
 
     Column(
@@ -73,9 +78,12 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
+        // Tutte con il valore sotto il titolo; i link si aprono nel browser
         Section("Informazioni") {
-            Item("Versione dell'app") { Text(version, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Item("Versione dell'app", version)
             Item("Licenza", "GPL v3, oppure commerciale")
+            Item("Progetto su GitHub", "github.com/mauronofrio/mauro-modwatch-android", onClick = { open(APP_REPO) }) { Chevron() }
+            Item("Software dell'orologio", "github.com/mauronofrio/mauro-modwatch", onClick = { open(WATCH_REPO) }) { Chevron() }
         }
     }
 }
