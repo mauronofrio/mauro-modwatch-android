@@ -10,10 +10,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import it.mauronofrio.modwatch.link.WatchService
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Orologio già associato: il collegamento riparte anche aprendo l'app
+        WatchStore.address(this)?.let { startForegroundService(WatchService.intent(this, it)) }
         setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
