@@ -39,19 +39,25 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import it.mauronofrio.modwatch.AppSettings
+import it.mauronofrio.modwatch.WatchStore
+import it.mauronofrio.modwatch.core.WatchInfo
+import it.mauronofrio.modwatch.core.Watches
 import it.mauronofrio.modwatch.notify.NotifListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private class PhoneApp(val pkg: String, val name: String, val icon: ImageBitmap, val seen: Boolean)
 
-/** Notifiche: accesso, interruttore generale, app per app. */
+/** Le notifiche di un orologio: accesso (di Android, unico per tutti), interruttore, app per app. */
 @Composable
-fun NotificationsScreen(onBack: () -> Unit) {
+fun NotificationsScreen(address: String, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var access by remember { mutableStateOf(NotifListener.hasAccess(ctx)) }
-    var on by remember { mutableStateOf(AppSettings.notifications(ctx)) }
-    var muted by remember { mutableStateOf(AppSettings.mutedApps(ctx)) }
+    var watch by remember { mutableStateOf(WatchStore.get(ctx, address)) }
+    val w = watch ?: return
+    val on = w.notifications
+    val muted = w.mutedApps
+    fun change(f: (List<WatchInfo>) -> List<WatchInfo>) { WatchStore.update(ctx, f); watch = WatchStore.get(ctx, address) }
     var query by remember { mutableStateOf("") }
     LifecycleResumeEffect(Unit) { access = NotifListener.hasAccess(ctx); onPauseOrDispose {} }
 
@@ -76,6 +82,10 @@ fun NotificationsScreen(onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { TopBar("Notifiche", onBack = onBack) }
+        item {
+            Text("Su ${w.name}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp))
+        }
         if (!access) item {
             Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -94,8 +104,8 @@ fun NotificationsScreen(onBack: () -> Unit) {
             }
         } else item {
             Section(null) {
-                Item("Inoltra le notifiche", if (on) "Arrivano su tutti gli orologi collegati" else "Spente") {
-                    Switch(on, { on = it; AppSettings.setNotifications(ctx, it) })
+                Item("Inoltra le notifiche", if (on) "Arrivano su questo orologio" else "Spente su questo orologio") {
+                    Switch(on, { v -> change { Watches.setNotifications(it, address, v) } })
                 }
             }
         }
@@ -120,10 +130,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
                             if (app.seen) Text("Ha mandato notifiche", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(enabled, { v ->
-                            AppSettings.setMuted(ctx, app.pkg, !v)
-                            muted = AppSettings.mutedApps(ctx)
-                        })
+                        Switch(enabled, { v -> change { Watches.setMuted(it, address, app.pkg, !v) } })
                     }
                 }
             }

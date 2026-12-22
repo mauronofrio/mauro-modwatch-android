@@ -4,9 +4,22 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-/** Un orologio abbinato all'app. [enabled] falso: resta in elenco ma non si collega. */
+/**
+ * Un orologio abbinato all'app. [enabled] falso: resta in elenco ma non si collega.
+ * Le notifiche sono per orologio: accese o spente, e le app da cui non riceverle.
+ */
 @Serializable
-data class WatchInfo(val address: String, val associationId: Int, val name: String, val enabled: Boolean = true)
+data class WatchInfo(
+    val address: String,
+    val associationId: Int,
+    val name: String,
+    val enabled: Boolean = true,
+    val notifications: Boolean = true,
+    val mutedApps: Set<String> = emptySet(),
+) {
+    /** Questo orologio vuole le notifiche dell'app [pkg]? */
+    fun wants(pkg: String) = notifications && pkg !in mutedApps
+}
 
 /** L'elenco degli orologi: al massimo [MAX], perché il telefono ne regge bene due insieme. */
 object Watches {
@@ -28,6 +41,12 @@ object Watches {
         change(list, address) { it.copy(name = name.trim().ifEmpty { defaultName(address) }) }
 
     fun setEnabled(list: List<WatchInfo>, address: String, on: Boolean) = change(list, address) { it.copy(enabled = on) }
+
+    fun setNotifications(list: List<WatchInfo>, address: String, on: Boolean) =
+        change(list, address) { it.copy(notifications = on) }
+
+    fun setMuted(list: List<WatchInfo>, address: String, pkg: String, muted: Boolean) =
+        change(list, address) { it.copy(mutedApps = if (muted) it.mutedApps + pkg else it.mutedApps - pkg) }
 
     private fun change(list: List<WatchInfo>, address: String, f: (WatchInfo) -> WatchInfo) =
         list.map { if (it.address == address) f(it) else it }

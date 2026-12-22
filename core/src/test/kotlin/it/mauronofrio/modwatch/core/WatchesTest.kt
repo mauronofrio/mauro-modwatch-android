@@ -48,4 +48,33 @@ class WatchesTest {
 
     @Test
     fun nothingSaved() = assertEquals(emptyList<WatchInfo>(), Watches.decode(null, null, -1))
+
+    @Test
+    fun notificationsAreOnForEveryAppByDefault() {
+        assertEquals(true, a.notifications)
+        assertEquals(true, a.wants("com.whatsapp"))
+    }
+
+    @Test
+    fun eachWatchHasItsOwnMutedApps() {
+        val l = Watches.setMuted(listOf(a, b), a.address, "com.whatsapp", true)
+        assertFalse(l[0].wants("com.whatsapp"))
+        assertEquals(true, l[1].wants("com.whatsapp"))
+        assertEquals(true, Watches.setMuted(l, a.address, "com.whatsapp", false)[0].wants("com.whatsapp"))
+    }
+
+    @Test
+    fun notificationsOffMeansNothing() =
+        assertFalse(Watches.setNotifications(listOf(a), a.address, false)[0].wants("com.whatsapp"))
+
+    @Test
+    fun listsSavedBeforeNotificationsStillLoad() = assertEquals(
+        listOf(a), Watches.decode("[{\"address\":\"CD:B5:24:15:6E:53\",\"associationId\":17,\"name\":\"Bangle.js 6e53\"}]", null, -1)
+    )
+
+    @Test
+    fun mutedAppsSurviveSaving() {
+        val l = Watches.setMuted(listOf(a), a.address, "com.whatsapp", true)
+        assertEquals(l, Watches.decode(Watches.encode(l), null, -1))
+    }
 }

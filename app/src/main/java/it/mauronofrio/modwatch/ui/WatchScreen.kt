@@ -40,13 +40,14 @@ import it.mauronofrio.modwatch.core.Watches
 import it.mauronofrio.modwatch.link.Connection
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.link.WatchService
+import it.mauronofrio.modwatch.notify.NotifListener
 import it.mauronofrio.modwatch.pair.Pairing
 import java.text.DateFormat
 import java.util.Date
 
 /** Un orologio: stato e batteria, nome, collegamento attivo, dimentica. */
 @Composable
-fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit) {
+fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotifications: () -> Unit) {
     val ctx = LocalContext.current
     var watch by remember { mutableStateOf(WatchStore.get(ctx, address)) }
     val states by WatchHub.states.collectAsStateWithLifecycle()
@@ -101,6 +102,20 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit) {
                     WatchService.refresh(ctx)
                 })
             }
+        }
+
+        Section("Funzioni") {
+            val muted = w.mutedApps.size
+            Item(
+                "Notifiche",
+                when {
+                    !NotifListener.hasAccess(ctx) -> "Accesso da concedere"
+                    !w.notifications -> "Spente"
+                    muted > 0 -> "Attive · $muted ${if (muted == 1) "app spenta" else "app spente"}"
+                    else -> "Attive per tutte le app"
+                },
+                onClick = onNotifications
+            ) { Chevron() }
         }
 
         if (on) Section("Dettagli") {

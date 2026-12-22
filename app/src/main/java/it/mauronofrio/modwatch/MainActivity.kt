@@ -19,6 +19,8 @@ import it.mauronofrio.modwatch.ui.NotificationsScreen
 import it.mauronofrio.modwatch.ui.SettingsScreen
 import it.mauronofrio.modwatch.ui.WatchScreen
 
+private const val NOTIF = "notifiche:"
+
 class MainActivity : ComponentActivity() {
     private lateinit var pairing: Pairing
 
@@ -30,16 +32,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Surface: dà a icone e testi il colore del tema (senza, le icone restano nere anche sul tema scuro)
             ModWatchTheme { Surface(color = MaterialTheme.colorScheme.background) {
-                // Schermata attuale: "" l'elenco, "settings", "notifications", altrimenti l'indirizzo di un orologio
+                // Schermata attuale: "" l'elenco, "settings", l'indirizzo di un orologio, NOTIF + indirizzo per le sue notifiche
                 var screen by rememberSaveable { mutableStateOf("") }
                 val home = { screen = "" }
                 BackHandler(enabled = screen != "", onBack = home)
                 when (screen) {
-                    "" -> HomeScreen(pairing, onOpen = { screen = it }, onSettings = { screen = "settings" },
-                        onNotifications = { screen = "notifications" })
-                    "notifications" -> NotificationsScreen(onBack = home)
+                    "" -> HomeScreen(pairing, onOpen = { screen = it }, onSettings = { screen = "settings" })
                     "settings" -> SettingsScreen(onBack = home)
-                    else -> WatchScreen(screen, pairing, onBack = home)
+                    else -> if (screen.startsWith(NOTIF)) {
+                        val address = screen.removePrefix(NOTIF)
+                        BackHandler { screen = address }
+                        NotificationsScreen(address, onBack = { screen = address })
+                    } else WatchScreen(screen, pairing, onBack = home, onNotifications = { screen = NOTIF + screen })
                 }
             } }
         }

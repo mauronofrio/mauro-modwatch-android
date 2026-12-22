@@ -30,6 +30,9 @@ object WatchHub {
 
     internal fun forget(address: String) = _states.update { it - address }
 
+    /** Esegue un comando JavaScript su un solo orologio (se non è collegato, al collegamento). */
+    fun sendTo(address: String, js: String) = links[address]?.send(js)
+
     /** Esegue un comando JavaScript su tutti gli orologi (chi non è collegato lo riceve al collegamento). */
     fun send(js: String) = links.values.forEach { it.send(js) }
 }

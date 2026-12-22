@@ -7,6 +7,7 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import it.mauronofrio.modwatch.AppSettings
+import it.mauronofrio.modwatch.WatchStore
 import it.mauronofrio.modwatch.core.NotificationRelay
 import it.mauronofrio.modwatch.core.PhoneNotification
 import it.mauronofrio.modwatch.core.gb
@@ -26,7 +27,9 @@ class NotifListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         AppSettings.markSeen(this, sbn.packageName)
-        if (!AppSettings.notifications(this)) return
+        // Ogni orologio ha le sue scelte: si inoltra a chi la vuole
+        val watches = WatchStore.all(this).filter { it.enabled && it.wants(sbn.packageName) }
+        if (watches.isEmpty()) return
         val n = sbn.notification
         val x = n.extras
         val text = x.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: x.getCharSequence(Notification.EXTRA_TEXT)
@@ -40,8 +43,7 @@ class NotifListener : NotificationListenerService() {
             groupSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             category = n.category,
         )
-        val muted = AppSettings.mutedApps(this)
-        relay.posted(phone) { it !in muted }?.let { WatchHub.send(gb(it)) }
+        relay.posted(phone) { true }?.let { m -> val js = gb(m); watches.forEach { WatchHub.sendTo(it.address, js) } }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
