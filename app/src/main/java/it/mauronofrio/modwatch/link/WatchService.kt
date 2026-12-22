@@ -32,8 +32,11 @@ class WatchService : Service() {
     override fun onCreate() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
+        // Importanza minima: niente icona in alto né suono. L'utente può spegnerla del tutto
+        // (dall'app: "Nascondi la notifica fissa") e il collegamento continua a funzionare.
+        nm.deleteNotificationChannel("link")      // canale della prima versione, più invadente
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.channel_link), NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, getString(R.string.channel_link), NotificationManager.IMPORTANCE_MIN)
         )
         startForeground(ID, notification(getString(R.string.link_waiting)), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         scope.launch {
@@ -78,7 +81,7 @@ class WatchService : Service() {
     }
 
     companion object {
-        private const val CHANNEL = "link"
+        const val CHANNEL = "collegamento"
         private const val ID = 1
         private const val EXTRA_ADDRESS = "address"
 

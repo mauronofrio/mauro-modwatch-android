@@ -4,7 +4,11 @@ import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Intent
+import android.app.NotificationManager
 import android.content.pm.PackageManager
+import android.provider.Settings
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import it.mauronofrio.modwatch.link.WatchService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -98,6 +102,7 @@ fun HomeScreen(pairing: Pairing) {
             }
         } else {
             StatusCard(state)
+            FixedNotification()
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { askForget = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Scollega orologio", color = MaterialTheme.colorScheme.error)
@@ -149,4 +154,31 @@ private fun Detail(name: String, value: String) = Row {
     Text(name, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.weight(1f))
     Text(value)
+}
+
+/** La notifica fissa del collegamento: si spegne dalle impostazioni di Android, il collegamento resta. */
+@Composable
+private fun FixedNotification() {
+    val ctx = LocalContext.current
+    var hidden by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        val ch = ctx.getSystemService(NotificationManager::class.java).getNotificationChannel(WatchService.CHANNEL)
+        hidden = ch?.importance == NotificationManager.IMPORTANCE_NONE
+        onPauseOrDispose {}
+    }
+    Column {
+        TextButton(onClick = {
+            ctx.startActivity(
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, WatchService.CHANNEL)
+            )
+        }) { Text(if (hidden) "Mostra la notifica fissa" else "Nascondi la notifica fissa") }
+        if (!hidden) Text(
+            "Il collegamento continua a funzionare anche senza.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+    }
 }
