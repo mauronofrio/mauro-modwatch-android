@@ -103,7 +103,6 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
 
         Section("Orologio") {
             Item("Nome", w.name, onClick = { renaming = true }) { Chevron() }
-            if (on) LanguageItem(address)
             Item("Collegamento attivo", if (w.enabled) "Si collega appena è a portata" else "Resta in elenco ma non si collega") {
                 Switch(checked = w.enabled, onCheckedChange = { v ->
                     WatchStore.update(ctx) { Watches.setEnabled(it, address, v) }
