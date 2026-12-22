@@ -112,9 +112,9 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
             .verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        TopBar("Mauro ModWatch") { IconButton(onClick = onSettings) { IconRes(R.drawable.ic_gear, "Impostazioni") } }
+        TopBar("Mauro ModWatch") { IconButton(onClick = onSettings, modifier = Modifier.size(36.dp)) { IconRes(R.drawable.ic_gear, "Impostazioni") } }
         if (!btOn) {
             BluetoothOff(onEnable = {
                 if (ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
