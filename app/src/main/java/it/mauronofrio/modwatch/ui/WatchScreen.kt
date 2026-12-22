@@ -3,6 +3,10 @@ package it.mauronofrio.modwatch.ui
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,6 +117,14 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
             }
         }
 
+        ModWatchSection(address, s?.modwatch, s?.firmware, on)
+
+        // Senza ModWatch sull'orologio le funzioni non servono: sbiadite e bloccate, si installa dal pulsante sopra
+        val locked = on && s?.versionKnown == true && s.modwatch == null
+        if (locked) Text("Installa Mauro ModWatch per usare queste funzioni.", style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+        Box {
+        Column(Modifier.alpha(if (locked) 0.38f else 1f)) {
         Section("Funzioni") {
             val callsOk = CallMonitor.hasPermissions(ctx) || !w.calls
             Item(
@@ -151,10 +163,11 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
             ) { Chevron() }
         }
 
-        ModWatchSection(address, s?.modwatch, on)
+        }
+        if (locked) Box(Modifier.matchParentSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {})
+        }
 
         if (on) Section("Dettagli") {
-            s?.firmware?.let { Item("Firmware") { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             s?.timeSynced?.let {
                 Item("Ora sincronizzata") {
                     Text("alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)), color = MaterialTheme.colorScheme.onSurfaceVariant)

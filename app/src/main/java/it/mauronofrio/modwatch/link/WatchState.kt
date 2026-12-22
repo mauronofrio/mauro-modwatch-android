@@ -14,6 +14,7 @@ data class WatchState(
     val charging: Boolean = false,
     val firmware: String? = null,
     val modwatch: String? = null,       // versione di ModWatch installata
+    val versionKnown: Boolean = false,  // l'orologio ha già detto firmware e versione (modwatch null = non installato)
     val timeSynced: Long? = null,
 )
 
