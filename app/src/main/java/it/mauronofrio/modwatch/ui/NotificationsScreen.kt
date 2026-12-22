@@ -100,7 +100,7 @@ fun NotificationsScreen(address: String, calls: Boolean = false, onBack: () -> U
 
     LazyColumn(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { TopBar(if (calls) "Chiamate delle app" else "Notifiche", onBack = onBack) }
