@@ -21,9 +21,13 @@ fun isNewer(a: String, b: String?): Boolean {
 @Serializable
 data class ReleaseFile(val name: String, val size: Int, val sha256: String)
 
-/** modwatch-release.json: la versione e i file da installare, con le impronte per verificarli. */
+/** Un file dell'editor dei quadranti: [asset] è il suo nome nella versione pubblicata. */
 @Serializable
-data class Release(val app: String, val version: String, val start: String, val files: List<ReleaseFile>)
+data class EditorFile(val name: String, val asset: String, val size: Int, val sha256: String)
+
+/** modwatch-release.json: la versione, i file da installare e quelli dell'editor, con le impronte per verificarli. */
+@Serializable
+data class Release(val app: String, val version: String, val start: String, val files: List<ReleaseFile>, val editor: List<EditorFile> = emptyList())
 
 private val lenient = Json { ignoreUnknownKeys = true }
 

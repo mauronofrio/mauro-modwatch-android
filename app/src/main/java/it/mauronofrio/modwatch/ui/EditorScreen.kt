@@ -1,0 +1,85 @@
+package it.mauronofrio.modwatch.ui
+
+import android.annotation.SuppressLint
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import it.mauronofrio.modwatch.link.WatchHub
+import it.mauronofrio.modwatch.update.Updater
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * L'editor dei quadranti e della lingua (la pagina web di ModWatch) dentro l'app: al posto del
+ * Bluetooth del browser usa il collegamento dell'app con questo orologio (window.ModWatchApp).
+ */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun EditorScreen(address: String, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var dir by remember { mutableStateOf<File?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        runCatching {
+            Updater.refresh()
+            val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error("Impossibile controllare su GitHub: c'è internet?")
+            Updater.editor(ctx, a) ?: error("Questa versione di Mauro ModWatch non ha ancora l'editor nell'app.")
+        }.onSuccess { dir = it }.onFailure { error = it.message }
+    }
+
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp)) { TopBar("Quadranti e lingua", onBack = onBack) }
+        val d = dir
+        when {
+            error != null -> Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(20.dp))
+            d == null -> Text("Preparo l'editor…", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
+            else -> AndroidView(modifier = Modifier.fillMaxSize(), factory = { c ->
+                WebView(c).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true          // l'editor tiene i quadranti in localStorage
+                    settings.allowFileAccess = true
+                    addJavascriptInterface(Bridge(this, address), "ModWatchApp")
+                    loadUrl(File(d, "index.html").toURI().toString())
+                }
+            })
+        }
+    }
+}
+
+/** Il ponte: l'editor chiede, l'app chiede all'orologio e risponde con __mwReply(id, json, errore). */
+private class Bridge(private val web: WebView, private val address: String) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    @JavascriptInterface
+    fun ask(id: Int, expr: String) {
+        scope.launch {
+            val link = WatchHub.links[address]
+            // Come nel browser: gli errori dell'orologio tornano come {e: messaggio}
+            val wrapped = "(function(){try{return {v:($expr)}}catch(e){return {e:''+e}}})()"
+            val (json, err) = if (link == null) null to "L'orologio non è collegato."
+            else runCatching { link.ask(wrapped, 30_000) }.fold({ it to null }, { null to "L'orologio non risponde: avvicinalo e riprova." })
+            web.evaluateJavascript("__mwReply($id, ${JSONObject.quote(json ?: "null")}, ${if (err == null) "null" else JSONObject.quote(err)})", null)
+        }
+    }
+}

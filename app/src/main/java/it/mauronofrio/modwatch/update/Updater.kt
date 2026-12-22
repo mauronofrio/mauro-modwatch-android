@@ -60,6 +60,25 @@ object Updater {
         out
     }
 
+    /**
+     * L'editor dei quadranti di questa versione, scaricato una volta e verificato (dimensione e SHA-256):
+     * la cartella con index.html, o null se la versione pubblicata non ha l'editor.
+     */
+    suspend fun editor(ctx: android.content.Context, a: Available): java.io.File? = withContext(Dispatchers.IO) {
+        val files = a.release.editor
+        if (files.isEmpty()) return@withContext null
+        val dir = java.io.File(ctx.filesDir, "editor/${a.release.version}")
+        if (files.all { java.io.File(dir, it.name).length() == it.size.toLong() }) return@withContext dir
+        dir.mkdirs()
+        for (f in files) {
+            val data = get(a.urls[f.asset] ?: error("Manca il file ${f.asset}"))
+            val sha = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
+            check(data.size == f.size && sha == f.sha256) { "${f.name}: file scaricato diverso da quello pubblicato" }
+            java.io.File(dir, f.name).writeBytes(data)
+        }
+        dir
+    }
+
     private fun get(url: String): ByteArray {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000

@@ -31,6 +31,10 @@ class InstallTest {
         assertEquals("1.3.0", m.version)
         assertEquals("modwatch.app.js", m.start)
         assertEquals(listOf(ReleaseFile("modwatch.app.js", 3, "abc")), m.files)
+        assertEquals(emptyList<EditorFile>(), m.editor)          // le versioni senza editor si leggono ancora
+        val e = parseManifest("""{"app":"mauro-modwatch","version":"1.4.0","start":"a","files":[],
+            "editor":[{"name":"index.html","asset":"editor-index.html","size":5,"sha256":"x"}]}""")!!
+        assertEquals(listOf(EditorFile("index.html", "editor-index.html", 5, "x")), e.editor)
         assertNull(parseManifest("{rotto"))
         assertNull(parseManifest("""{"app":"altro","version":"1","start":"x","files":[]}"""))
     }
