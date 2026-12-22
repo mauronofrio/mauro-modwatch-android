@@ -58,6 +58,11 @@ object Installer {
             progress(1f, "Avvio ModWatch")
             link.sendInstall("load(${it.mauronofrio.modwatch.core.jsString(start)})")
             delay(3000)
+        } catch (e: Throwable) {
+            // Installazione interrotta: l'orologio non deve restare fermo. load() avvia l'orologio predefinito;
+            // i file scritti a metà non contano (al prossimo tentativo il CRC li fa riscrivere)
+            runCatching { link.sendInstall("load()") }
+            throw e
         } finally {
             link.installing = false
         }
