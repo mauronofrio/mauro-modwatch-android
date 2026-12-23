@@ -287,4 +287,5 @@
     <string name="hr_every">A cada %1$d minutos</string>
     <string name="steps_of">%1$s de %2$s</string>
     <string name="no_data">Sem dados</string>
+    <string name="step_goal">Meta de passos</string>
 </resources>

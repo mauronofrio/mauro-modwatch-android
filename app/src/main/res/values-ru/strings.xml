@@ -287,4 +287,5 @@
     <string name="hr_every">Каждые %1$d мин</string>
     <string name="steps_of">%1$s из %2$s</string>
     <string name="no_data">Нет данных</string>
+    <string name="step_goal">Цель по шагам</string>
 </resources>

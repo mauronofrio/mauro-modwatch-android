@@ -74,7 +74,7 @@ Lo schermo dell'orologio è piccolo: lo storico di passi, battito e sonno si leg
 | Sonno | La notte con le fasi (profondo, leggero, sveglio), orario di inizio e fine | Ore dormite per notte | Media per notte di ogni mese |
 
 - Il sonno si calcola sul telefono con le stesse regole dell'orologio (`night()` in `58-history.js`): notte dalle 18 a mezzogiorno, tratto più lungo, risvegli fino a un'ora non lo interrompono, sotto le due ore non è una notte. Va portato in `core` con test sugli stessi casi.
-- L'obiettivo dei passi è quello dell'orologio (`cfg.goal`, oggi 8000): l'app lo legge quando è collegato e lo ricorda.
+- L'obiettivo dei passi è quello dell'orologio (`cfg.goal`, di serie 8000): l'app lo legge quando è collegato e lo ricorda; si cambia anche dall'app (riga "Obiettivo passi" nella sezione Salute, da 1.000 a 30.000 a passi di 500, con `goalSet`).
 - Grafici disegnati con Canvas, nei colori dell'app. Giorno senza dati: un messaggio che dice di indossare l'orologio e tenerlo collegato, non un grafico vuoto.
 - Tutti i testi nelle 9 lingue dell'app.
 

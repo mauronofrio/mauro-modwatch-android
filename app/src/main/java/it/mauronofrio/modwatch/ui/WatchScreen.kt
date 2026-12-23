@@ -104,7 +104,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         }
 
         // Lo storico è sul telefono: si apre anche con l'orologio scollegato
-        HealthSection(onOpen = onHealth)
+        HealthSection(address, on, onOpen = onHealth)
 
         Section(tr(R.string.watch)) {
             Item(tr(R.string.name), w.name, onClick = { renaming = true }) { Chevron() }

@@ -287,4 +287,5 @@
     <string name="hr_every">Ogni %1$d minuti</string>
     <string name="steps_of">%1$s di %2$s</string>
     <string name="no_data">Nessun dato</string>
+    <string name="step_goal">Obiettivo passi</string>
 </resources>

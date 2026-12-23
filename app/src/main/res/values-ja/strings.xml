@@ -287,4 +287,5 @@
     <string name="hr_every">%1$d分ごと</string>
     <string name="steps_of">%1$s / %2$s</string>
     <string name="no_data">データなし</string>
+    <string name="step_goal">歩数の目標</string>
 </resources>

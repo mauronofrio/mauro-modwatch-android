@@ -289,4 +289,5 @@
     <string name="sleep_span" translatable="false">%1$s – %2$s</string>
     <string name="steps_of">%1$s of %2$s</string>
     <string name="no_data">No data</string>
+    <string name="step_goal">Step goal</string>
 </resources>

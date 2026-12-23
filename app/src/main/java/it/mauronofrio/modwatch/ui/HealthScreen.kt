@@ -59,7 +59,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.mauronofrio.modwatch.AppSettings
 import it.mauronofrio.modwatch.R
+import it.mauronofrio.modwatch.core.GOAL_MAX
+import it.mauronofrio.modwatch.core.GOAL_MIN
+import it.mauronofrio.modwatch.core.GOAL_STEP
 import it.mauronofrio.modwatch.core.HealthBlock
+import it.mauronofrio.modwatch.core.clampGoal
+import it.mauronofrio.modwatch.core.goalSetCommand
+import it.mauronofrio.modwatch.link.WatchHub
+import kotlinx.coroutines.launch
 import it.mauronofrio.modwatch.core.HrDay
 import it.mauronofrio.modwatch.core.Night
 import it.mauronofrio.modwatch.core.hrByDay
@@ -332,19 +339,23 @@ private fun Legend(n: Night) = Column(verticalArrangement = Arrangement.spacedBy
  * Il tocco apre la sezione Salute sulla scheda corrispondente (0 passi, 1 battito, 2 sonno).
  */
 @Composable
-fun HealthSection(onOpen: (Int) -> Unit) {
+fun HealthSection(address: String, connected: Boolean, onOpen: (Int) -> Unit) {
     val ctx = LocalContext.current
     val db = remember { HealthDb.get(ctx) }
     val changes by db.changes.collectAsStateWithLifecycle()
     var values by remember { mutableStateOf(listOf<String?>(null, null, null)) }
-    LaunchedEffect(changes) {
+    var goal by remember { mutableIntStateOf(AppSettings.stepGoal(ctx)) }
+    var editing by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(changes, goal) {
         values = withContext(Dispatchers.IO) {
             val today = LocalDate.now()
             val nf = NumberFormat.getIntegerInstance()
             val l = db.range(today.minusDays(1).atStartOfDay(), today.plusDays(1).atStartOfDay())
             val steps = l.filter { it.start.toLocalDate() == today }
             listOf(
-                if (steps.isEmpty()) null else tr(R.string.steps_of, nf.format(steps.sumOf { it.steps }), nf.format(AppSettings.stepGoal(ctx))),
+                if (steps.isEmpty()) null else tr(R.string.steps_of, nf.format(steps.sumOf { it.steps }), nf.format(goal)),
                 hrDay(l, today)?.let { tr(R.string.bpm_value, it.avg) + " (${it.min}–${it.max})" },
                 night(l, today)?.let { hm(it.deep + it.light) },
             )
@@ -366,5 +377,33 @@ fun HealthSection(onOpen: (Int) -> Unit) {
                 Chevron()
             }
         }
+        // Obiettivo dei passi: si cambia sull'orologio, quindi solo da collegato
+        Item(tr(R.string.step_goal), if (failed) tr(R.string.not_saved) else NumberFormat.getIntegerInstance().format(goal),
+            onClick = if (connected) ({ editing = true }) else null) { if (connected) Chevron() }
+    }
+
+    if (editing) {
+        var v by remember { mutableIntStateOf(goal) }
+        val nf = NumberFormat.getIntegerInstance()
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(tr(R.string.step_goal)) },
+            text = {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    androidx.compose.material3.OutlinedButton(onClick = { v = clampGoal(v - GOAL_STEP) }, enabled = v > GOAL_MIN) { Text("−", fontSize = 22.sp) }
+                    Text(nf.format(v), fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
+                    androidx.compose.material3.OutlinedButton(onClick = { v = clampGoal(v + GOAL_STEP) }, enabled = v < GOAL_MAX) { Text("+", fontSize = 22.sp) }
+                }
+            },
+            confirmButton = { TextButton(onClick = {
+                editing = false
+                if (v != goal) scope.launch {
+                    val ok = runCatching { WatchHub.links[address]?.ask(goalSetCommand(v)) }.getOrNull() == "1"
+                    failed = !ok
+                    if (ok) { AppSettings.setStepGoal(ctx, v); goal = v }
+                }
+            }) { Text(tr(R.string.save)) } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(tr(R.string.cancel)) } },
+        )
     }
 }

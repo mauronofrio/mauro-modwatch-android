@@ -287,4 +287,5 @@
     <string name="hr_every">每 %1$d 分钟</string>
     <string name="steps_of">%1$s / %2$s</string>
     <string name="no_data">没有数据</string>
+    <string name="step_goal">步数目标</string>
 </resources>

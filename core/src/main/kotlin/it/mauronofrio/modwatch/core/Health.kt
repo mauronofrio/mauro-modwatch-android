@@ -27,6 +27,16 @@ fun hrSetCommand(every: Int): String {
     return "hrSet($every)"
 }
 
+/** Obiettivo dei passi: da 1.000 a 30.000, a passi di 500 (come il menu Passi dell'orologio). */
+const val GOAL_MIN = 1000
+const val GOAL_MAX = 30000
+const val GOAL_STEP = 500
+fun clampGoal(n: Int): Int = (Math.round(n.toDouble() / GOAL_STEP).toInt() * GOAL_STEP).coerceIn(GOAL_MIN, GOAL_MAX)
+fun goalSetCommand(goal: Int): String {
+    require(goal == clampGoal(goal)) { "Obiettivo non ammesso: $goal" }
+    return "goalSet($goal)"
+}
+
 private const val RECORD = 10
 private const val BLOCKS = 144
 

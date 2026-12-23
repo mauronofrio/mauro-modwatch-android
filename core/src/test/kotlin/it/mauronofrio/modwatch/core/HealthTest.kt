@@ -52,6 +52,9 @@ class HealthTest {
         assertEquals("""GB({t:"mwhealth",from:1766350800000})""", healthRequest(1766350800000))
         assertEquals("hrSet(20)", hrSetCommand(20))
         assertEquals(listOf(0, 5, 10, 20, 30, 60), HR_CHOICES)
+        assertEquals("goalSet(10500)", goalSetCommand(10500))
+        assertEquals(listOf(1000, 30000, 500), listOf(GOAL_MIN, GOAL_MAX, GOAL_STEP))
+        assertEquals(1000, clampGoal(200)); assertEquals(30000, clampGoal(99999)); assertEquals(8500, clampGoal(8400))
     }
 
     @Test
