@@ -1,10 +1,13 @@
 package it.mauronofrio.modwatch.core
 
+import java.time.LocalDate
+import java.util.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 
 // Testo e messaggi scambiati con ModWatch
@@ -86,6 +89,10 @@ sealed interface WatchMessage {
     data class Music(val command: String) : WatchMessage
     /** L'orologio chiede il meteo (anche le previsioni). */
     data object WeatherRequest : WatchMessage
+    /** Blocchi di salute di un giorno, dal blocco [first] in poi, nel formato HEALTH2 (vedi [decodeDay]). */
+    class HealthDay(val date: LocalDate, val first: Int, val data: ByteArray) : WatchMessage
+    /** Fine della risposta ai blocchi di salute; [off]: l'orologio non manda dati (impostazione spenta). */
+    data class HealthEnd(val off: Boolean) : WatchMessage
     data class Other(val type: String) : WatchMessage
 }
 
@@ -111,6 +118,12 @@ fun parseLine(line: String): WatchMessage? {
         "findPhone" -> WatchMessage.FindPhone((o["n"] as? JsonPrimitive)?.booleanOrNull ?: return null)
         "music" -> WatchMessage.Music(str("n") ?: return null)
         "weather" -> WatchMessage.WeatherRequest
+        "mwh" -> if (o["end"] != null) WatchMessage.HealthEnd((o["off"] as? JsonPrimitive)?.intOrNull == 1) else runCatching {
+            fun int(k: String) = (o[k] as JsonPrimitive).int
+            val k = int("k")
+            require(k in 0..143)
+            WatchMessage.HealthDay(LocalDate.of(int("y"), int("m"), int("d")), k, Base64.getDecoder().decode(str("b")!!))
+        }.getOrNull()
         "mwr" -> WatchMessage.Reply((o["id"] as? JsonPrimitive)?.intOrNull ?: return null, o["v"]?.toString())
         else -> WatchMessage.Other(type)
     }
