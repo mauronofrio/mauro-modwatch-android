@@ -254,4 +254,37 @@
     <string name="no_manifest">The published version doesn\'t have the modwatch-release.json file</string>
     <string name="manifest_invalid">Invalid modwatch-release.json</string>
     <string name="font_default">Default</string>
+    <string name="health">Health</string>
+    <string name="tab_steps">Steps</string>
+    <string name="tab_hr">Heart rate</string>
+    <string name="tab_sleep">Sleep</string>
+    <string name="period_day">Day</string>
+    <string name="period_month">Month</string>
+    <string name="period_year">Year</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="more_options">More options</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="steps_value">%1$s steps</string>
+    <string name="steps_goal">Goal %1$s (%2$d%%)</string>
+    <string name="per_day_avg">Daily average %1$s</string>
+    <string name="best_day">Best day %1$s</string>
+    <string name="bpm_value">%1$d bpm</string>
+    <string name="hr_range">Day average, lowest %1$d, highest %2$d</string>
+    <string name="hr_month_range">Month average, daily averages from %1$d to %2$d</string>
+    <string name="hr_year">Year average</string>
+    <string name="per_night_avg">Average per night</string>
+    <string name="duration_hm">%1$dh %2$02dm</string>
+    <string name="sleep_deep">Deep</string>
+    <string name="sleep_light">Light</string>
+    <string name="sleep_awake">Awake</string>
+    <string name="health_empty">No data. Wear the watch and keep it connected to the phone.</string>
+    <string name="health_clear">Delete health data</string>
+    <string name="health_clear_text">All health data saved on the phone will be deleted. The last 7 days still on the watch come back at the next connection.</string>
+    <string name="delete">Delete</string>
+    <string name="hr_measure">Heart rate measurement</string>
+    <string name="hr_off">Off</string>
+    <string name="hr_every">Every %1$d minutes</string>
+    <string name="sleep_span" translatable="false">%1$s – %2$s</string>
 </resources>

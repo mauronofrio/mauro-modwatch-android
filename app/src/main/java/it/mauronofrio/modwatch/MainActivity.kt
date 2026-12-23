@@ -17,6 +17,7 @@ import it.mauronofrio.modwatch.ui.EditorScreen
 import it.mauronofrio.modwatch.ui.MenuScreen
 import it.mauronofrio.modwatch.ui.HomeScreen
 import it.mauronofrio.modwatch.ui.ModWatchTheme
+import it.mauronofrio.modwatch.ui.HealthScreen
 import it.mauronofrio.modwatch.ui.NotificationsScreen
 import it.mauronofrio.modwatch.ui.SettingsScreen
 import it.mauronofrio.modwatch.ui.WatchScreen
@@ -37,13 +38,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Surface: dà a icone e testi il colore del tema (senza, le icone restano nere anche sul tema scuro)
             ModWatchTheme { Surface(color = MaterialTheme.colorScheme.background) {
-                // Schermata attuale: "" l'elenco, "settings", l'indirizzo di un orologio, NOTIF/CALLS + indirizzo per le sue notifiche e chiamate delle app
+                // Schermata attuale: "" l'elenco, "settings", "health", l'indirizzo di un orologio, NOTIF/CALLS + indirizzo per le sue notifiche e chiamate delle app
                 var screen by rememberSaveable { mutableStateOf("") }
                 val home = { screen = "" }
                 BackHandler(enabled = screen != "", onBack = home)
                 when (screen) {
-                    "" -> HomeScreen(pairing, onOpen = { screen = it }, onSettings = { screen = "settings" })
+                    "" -> HomeScreen(pairing, onOpen = { screen = it }, onSettings = { screen = "settings" }, onHealth = { screen = "health" })
                     "settings" -> SettingsScreen(onBack = home)
+                    "health" -> HealthScreen(onBack = home)
                     else -> if (screen.startsWith(NOTIF)) {
                         val address = screen.removePrefix(NOTIF)
                         BackHandler { screen = address }

@@ -150,6 +150,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
             ) { Chevron() }
             if (on) Item(tr(R.string.faces), tr(R.string.faces_sub), onClick = onEditor) { Chevron() }
             if (on) Item(tr(R.string.pages_apps), tr(R.string.pages_apps_sub), onClick = onMenu) { Chevron() }
+            if (on) HeartRateItem(address)
             // Il Bangle.js 2 non ha altoparlante: per farsi trovare vibra e accende lo schermo
             if (on) Item(if (ringing) tr(R.string.stop_search) else tr(R.string.find_watch),
                 if (ringing) tr(R.string.vibrating) else tr(R.string.find_watch_sub),

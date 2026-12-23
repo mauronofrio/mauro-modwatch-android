@@ -65,7 +65,7 @@ import java.util.Date
 private val PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
 
 @Composable
-fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Unit, onHealth: () -> Unit) {
     val ctx = LocalContext.current
     val states by WatchHub.states.collectAsStateWithLifecycle()
     val check by Updater.check.collectAsStateWithLifecycle()
@@ -115,7 +115,11 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
             .verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        TopBar("Mauro ModWatch") { IconButton(onClick = onSettings, modifier = Modifier.size(36.dp)) { IconRes(R.drawable.ic_gear, tr(R.string.settings)) } }
+        TopBar("Mauro ModWatch") {
+            IconButton(onClick = onHealth, modifier = Modifier.size(36.dp)) { IconRes(R.drawable.ic_heart, tr(R.string.health)) }
+            Spacer(Modifier.width(8.dp))
+            IconButton(onClick = onSettings, modifier = Modifier.size(36.dp)) { IconRes(R.drawable.ic_gear, tr(R.string.settings)) }
+        }
         if (!btOn) {
             BluetoothOff(onEnable = {
                 if (ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
