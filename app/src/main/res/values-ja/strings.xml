@@ -288,4 +288,6 @@
     <string name="steps_of">%1$s / %2$s</string>
     <string name="no_data">データなし</string>
     <string name="step_goal">歩数の目標</string>
+    <string name="app_language">アプリの言語</string>
+    <string name="app_language_auto">自動（スマートフォンの言語）</string>
 </resources>

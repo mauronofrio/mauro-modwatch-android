@@ -288,4 +288,6 @@
     <string name="steps_of">%1$s из %2$s</string>
     <string name="no_data">Нет данных</string>
     <string name="step_goal">Цель по шагам</string>
+    <string name="app_language">Язык приложения</string>
+    <string name="app_language_auto">Автоматически (язык телефона)</string>
 </resources>

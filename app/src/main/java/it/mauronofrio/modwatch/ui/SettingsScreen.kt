@@ -57,6 +57,9 @@ fun SettingsScreen(onBack: () -> Unit) {
     ) {
         TopBar(tr(R.string.settings), onBack = onBack)
 
+        // Da Android 13: la lingua dell'app, anche diversa da quella del telefono
+        if (android.os.Build.VERSION.SDK_INT >= 33) Section(tr(R.string.language)) { AppLanguageItem() }
+
         Section(tr(R.string.notifications)) {
             // Android non permette di toglierla dall'app: si apre la sua voce nelle impostazioni di sistema
             Item(

@@ -288,4 +288,6 @@
     <string name="steps_of">%1$s von %2$s</string>
     <string name="no_data">Keine Daten</string>
     <string name="step_goal">Schrittziel</string>
+    <string name="app_language">App-Sprache</string>
+    <string name="app_language_auto">Automatisch (Sprache des Telefons)</string>
 </resources>

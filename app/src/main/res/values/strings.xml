@@ -290,4 +290,6 @@
     <string name="steps_of">%1$s of %2$s</string>
     <string name="no_data">No data</string>
     <string name="step_goal">Step goal</string>
+    <string name="app_language">App language</string>
+    <string name="app_language_auto">Automatic (phone language)</string>
 </resources>

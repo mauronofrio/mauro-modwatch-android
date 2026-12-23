@@ -23,7 +23,7 @@ Schermata principale, orologio con la sezione Salute, passi del giorno e obietti
 - **Mauro ModWatch sull'orologio:** installazione e aggiornamenti dalle versioni pubblicate su GitHub; avvio, avvio automatico, riavvio; **lingua**; **carattere** (quelli pubblicati, o un TTF/OTF o pacchetto .bin dal telefono, che resta solo lì); **quadranti** con l'editor di ModWatch dentro l'app (scegliere, mandare, eliminare); **pagine e app**: ordine, e cosa sta a tutto schermo o nella lista.
 - **Salute:** passi, battito e sonno registrati dall'orologio, chiesti ogni 20 minuti (fino a 7 giorni indietro se è rimasto scollegato) e conservati solo sul telefono; sezione Salute con le schede Passi, Battito e Sonno, ognuna per giorno, mese e anno. La misura del battito (spenta o ogni 5–60 minuti) e l'obiettivo dei passi si scelgono dalla schermata dell'orologio.
 - Avviso di batteria scarica, ora sincronizzata, tema chiaro e scuro.
-- **Lingue:** inglese, italiano, spagnolo, francese, tedesco, portoghese, russo, cinese e giapponese; segue la lingua di Android, o quella scelta per l'app in Impostazioni → App → Mauro ModWatch → Lingua. I testi sono in `app/src/main/res/values*/strings.xml` (`values` è l'inglese, usato anche per le lingue non tradotte); nel codice si usano con `tr(R.string.nome)`.
+- **Lingue:** inglese, italiano, spagnolo, francese, tedesco, portoghese, russo, cinese e giapponese; segue la lingua di Android, o quella scelta nelle impostazioni dell'app (Lingua dell'app, da Android 13; è la stessa di Impostazioni → App → Mauro ModWatch → Lingua). I testi sono in `app/src/main/res/values*/strings.xml` (`values` è l'inglese, usato anche per le lingue non tradotte); nel codice si usano con `tr(R.string.nome)`.
 
 ## Requisiti
 
