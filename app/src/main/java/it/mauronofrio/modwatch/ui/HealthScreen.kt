@@ -144,7 +144,9 @@ fun HealthScreen(onBack: () -> Unit, tab: Int = 0) {
         }
         TabRow(selectedTabIndex = kind, containerColor = MaterialTheme.colorScheme.background) {
             listOf(R.string.tab_steps, R.string.tab_hr, R.string.tab_sleep).forEachIndexed { i, s ->
-                Tab(selected = kind == i, onClick = { kind = i }, text = { Text(tr(s)) })
+                Tab(selected = kind == i, onClick = { kind = i }, text = { Text(tr(s)) },
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
