@@ -15,6 +15,7 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Log
 import it.mauronofrio.modwatch.call.CallMonitor
+import it.mauronofrio.modwatch.health.HealthSync
 import it.mauronofrio.modwatch.music.MusicMonitor
 import it.mauronofrio.modwatch.notify.NotifListener
 import it.mauronofrio.modwatch.phone.FindPhone
@@ -58,6 +59,7 @@ class WatchLink(private val context: Context, private val address: String) {
     private var ready = false
     private var writing = false
     private var active = false
+    private val health = HealthSync(context, this, h)
 
     fun start() = h.post {
         active = true
@@ -162,6 +164,7 @@ class WatchLink(private val context: Context, private val address: String) {
         rx = null
         packetSize = 20
         h.removeCallbacks(setupTimeout)
+        health.stop()
         queue.interrupt()             // i comandi non ancora inviati restano per il prossimo collegamento
         rxParser.reset()
     }
@@ -213,6 +216,8 @@ class WatchLink(private val context: Context, private val address: String) {
             is WatchMessage.FindPhone -> main.post { FindPhone.set(context, m.on) }
             is WatchMessage.Music -> MusicMonitor.command(context, m.command)
             is WatchMessage.WeatherRequest -> main.post { WeatherService.sendTo(context, address) }
+            is WatchMessage.HealthDay -> health.onDay(m)
+            is WatchMessage.HealthEnd -> health.onEnd(m)
             else -> {}
         }
     }
@@ -228,6 +233,7 @@ class WatchLink(private val context: Context, private val address: String) {
         queue.add(command(requestStatus()))
         WatchHub.update(address) { it.copy(timeSynced = now) }
         pump()
+        health.start()
     }
 
     private val callback = object : BluetoothGattCallback() {
