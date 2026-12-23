@@ -55,7 +55,7 @@ import java.util.Date
 
 /** Un orologio: stato e batteria, nome, collegamento attivo, dimentica. */
 @Composable
-fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotifications: () -> Unit, onAppCalls: () -> Unit, onEditor: () -> Unit) {
+fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotifications: () -> Unit, onAppCalls: () -> Unit, onEditor: () -> Unit, onMenu: () -> Unit) {
     val ctx = LocalContext.current
     var watch by remember { mutableStateOf(WatchStore.get(ctx, address)) }
     val states by WatchHub.states.collectAsStateWithLifecycle()
@@ -147,6 +147,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                 onClick = onAppCalls
             ) { Chevron() }
             if (on) Item("Quadranti", "Scegli, manda ed elimina i quadranti", onClick = onEditor) { Chevron() }
+            if (on) Item("Pagine e app", "Ordine, e cosa sta a tutto schermo o nella lista", onClick = onMenu) { Chevron() }
             // Il Bangle.js 2 non ha altoparlante: per farsi trovare vibra e accende lo schermo
             if (on) Item(if (ringing) "Ferma la ricerca" else "Trova l'orologio",
                 if (ringing) "Sta vibrando: tocca per fermarlo" else "Vibra e accende lo schermo finché non lo fermi",

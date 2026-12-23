@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import it.mauronofrio.modwatch.link.WatchService
 import it.mauronofrio.modwatch.pair.Pairing
 import it.mauronofrio.modwatch.ui.EditorScreen
+import it.mauronofrio.modwatch.ui.MenuScreen
 import it.mauronofrio.modwatch.ui.HomeScreen
 import it.mauronofrio.modwatch.ui.ModWatchTheme
 import it.mauronofrio.modwatch.ui.NotificationsScreen
@@ -23,6 +24,7 @@ import it.mauronofrio.modwatch.ui.WatchScreen
 private const val NOTIF = "notifiche:"
 private const val CALLS = "chiamate:"
 private const val EDITOR = "editor:"
+private const val MENU = "menu:"
 
 class MainActivity : ComponentActivity() {
     private lateinit var pairing: Pairing
@@ -54,8 +56,12 @@ class MainActivity : ComponentActivity() {
                         val address = screen.removePrefix(CALLS)
                         BackHandler { screen = address }
                         NotificationsScreen(address, calls = true, onBack = { screen = address })
+                    } else if (screen.startsWith(MENU)) {
+                        val address = screen.removePrefix(MENU)
+                        BackHandler { screen = address }
+                        MenuScreen(address, onBack = { screen = address })
                     } else WatchScreen(screen, pairing, onBack = home, onNotifications = { screen = NOTIF + screen },
-                        onAppCalls = { screen = CALLS + screen }, onEditor = { screen = EDITOR + screen })
+                        onAppCalls = { screen = CALLS + screen }, onEditor = { screen = EDITOR + screen }, onMenu = { screen = MENU + screen })
                 }
             } }
         }
