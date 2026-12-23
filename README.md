@@ -46,6 +46,8 @@ adb shell am broadcast -a it.mauronofrio.modwatch.TEST_NOTIFY -p it.mauronofrio.
 
 ## Versioni pubblicate
 
+**Scarica l'app:** l'APK dell'ultima versione è nelle [Releases](https://github.com/mauronofrio/mauro-modwatch-android/releases/latest). Android chiede di permettere l'installazione dal browser la prima volta; gli aggiornamenti successivi li segnala l'app stessa.
+
 Un tag `vX.Y.Z` (uguale a `versionName` in `app/build.gradle.kts`) fa compilare a GitHub l'APK firmato e lo pubblica nelle Releases. La chiave di firma resta dell'autore: va creata una volta (`keytool -genkeypair -v -keystore mauro-modwatch.jks -keyalg RSA -keysize 4096 -validity 10000 -alias mauro-modwatch`) e caricata nei segreti del repository (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64` (il file in base64), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Senza la stessa chiave, gli aggiornamenti non si installano sopra la versione precedente: conservala bene.
 
 ## Licenza
