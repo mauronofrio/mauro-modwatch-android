@@ -280,7 +280,7 @@
     <string name="sleep_awake">覚醒</string>
     <string name="health_empty">データがありません。時計を身に着けて、スマートフォンに接続したままにしてください。</string>
     <string name="health_clear">健康データを削除</string>
-    <string name="health_clear_text">スマートフォンに保存されたすべての健康データが削除されます。時計に残っている直近 7 日分は次回の接続時に戻ります。</string>
+    <string name="health_clear_text">スマートフォンに保存されたこの時計の健康データが削除されます。時計に残っている直近 7 日分は次回の接続時に戻ります。</string>
     <string name="delete">削除</string>
     <string name="hr_measure">心拍数の測定</string>
     <string name="hr_off">オフ</string>

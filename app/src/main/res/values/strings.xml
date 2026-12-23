@@ -281,7 +281,7 @@
     <string name="sleep_awake">Awake</string>
     <string name="health_empty">No data. Wear the watch and keep it connected to the phone.</string>
     <string name="health_clear">Delete health data</string>
-    <string name="health_clear_text">All health data saved on the phone will be deleted. The last 7 days still on the watch come back at the next connection.</string>
+    <string name="health_clear_text">The health data of this watch saved on the phone will be deleted. The last 7 days still on the watch come back at the next connection.</string>
     <string name="delete">Delete</string>
     <string name="hr_measure">Heart rate measurement</string>
     <string name="hr_off">Off</string>

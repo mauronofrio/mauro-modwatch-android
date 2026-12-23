@@ -280,7 +280,7 @@
     <string name="sleep_awake">Despierto</string>
     <string name="health_empty">Sin datos. Ponte el reloj y mantenlo conectado al teléfono.</string>
     <string name="health_clear">Borrar los datos de salud</string>
-    <string name="health_clear_text">Se borrarán todos los datos de salud guardados en el teléfono. Los últimos 7 días que aún están en el reloj volverán en la próxima conexión.</string>
+    <string name="health_clear_text">Se borrarán los datos de salud de este reloj guardados en el teléfono. Los últimos 7 días que aún están en el reloj volverán en la próxima conexión.</string>
     <string name="delete">Borrar</string>
     <string name="hr_measure">Medición del pulso</string>
     <string name="hr_off">Desactivada</string>

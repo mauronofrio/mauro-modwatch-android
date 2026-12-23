@@ -280,7 +280,7 @@
     <string name="sleep_awake">Éveillé</string>
     <string name="health_empty">Aucune donnée. Portez la montre et gardez-la connectée au téléphone.</string>
     <string name="health_clear">Supprimer les données de santé</string>
-    <string name="health_clear_text">Toutes les données de santé enregistrées sur le téléphone seront supprimées. Les 7 derniers jours encore sur la montre reviendront à la prochaine connexion.</string>
+    <string name="health_clear_text">Les données de santé de cette montre enregistrées sur le téléphone seront supprimées. Les 7 derniers jours encore sur la montre reviendront à la prochaine connexion.</string>
     <string name="delete">Supprimer</string>
     <string name="hr_measure">Mesure du pouls</string>
     <string name="hr_off">Désactivée</string>

@@ -59,7 +59,7 @@ class WatchLink(private val context: Context, private val address: String) {
     private var ready = false
     private var writing = false
     private var active = false
-    private val health = HealthSync(context, this, h)
+    private val health = HealthSync(context, address, this, h)
 
     fun start() = h.post {
         active = true

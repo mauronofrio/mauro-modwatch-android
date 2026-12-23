@@ -280,7 +280,7 @@
     <string name="sleep_awake">Acordado</string>
     <string name="health_empty">Sem dados. Use o relógio e mantenha-o ligado ao telemóvel.</string>
     <string name="health_clear">Apagar os dados de saúde</string>
-    <string name="health_clear_text">Todos os dados de saúde guardados no telemóvel serão apagados. Os últimos 7 dias ainda no relógio voltam na próxima ligação.</string>
+    <string name="health_clear_text">Os dados de saúde deste relógio guardados no telemóvel serão apagados. Os últimos 7 dias ainda no relógio voltam na próxima ligação.</string>
     <string name="delete">Apagar</string>
     <string name="hr_measure">Medição dos batimentos</string>
     <string name="hr_off">Desligada</string>

@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  * Chiede all'orologio i blocchi di salute che mancano: subito dopo il collegamento e poi ogni 20 minuti.
  * Gira sul thread del collegamento ([h]); se la risposta non finisce entro un minuto si riprova al giro dopo.
  */
-class HealthSync(private val context: Context, private val link: WatchLink, private val h: Handler) {
+class HealthSync(private val context: Context, private val address: String, private val link: WatchLink, private val h: Handler) {
     private var pending: MutableList<HealthBlock>? = null
 
     private val tick = object : Runnable {
@@ -27,7 +27,7 @@ class HealthSync(private val context: Context, private val link: WatchLink, priv
             h.postDelayed(this, EVERY_MS)
             if (pending != null) return
             if (link.installing) return
-            val last = HealthDb.get(context).last()
+            val last = HealthDb.get(context).last(address)
             val from = last?.plusMinutes(10)?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
                 ?: (System.currentTimeMillis() - 7 * 86_400_000L)
             pending = ArrayList()
@@ -58,11 +58,11 @@ class HealthSync(private val context: Context, private val link: WatchLink, priv
         pending = null
         h.removeCallbacks(giveUp)
         Log.d(TAG, "Salute: ${l.size} blocchi${if (m.off) " (dati al telefono spenti sull'orologio)" else ""}")
-        HealthDb.get(context).put(l)
+        HealthDb.get(context).put(address, l)
         // L'obiettivo dei passi è quello dell'orologio
         scope.launch {
             runCatching { link.ask("cfg.goal") }.getOrNull()?.toIntOrNull()?.takeIf { it > 0 }
-                ?.let { AppSettings.setStepGoal(context, it) }
+                ?.let { AppSettings.setStepGoal(context, address, it) }
         }
     }
 

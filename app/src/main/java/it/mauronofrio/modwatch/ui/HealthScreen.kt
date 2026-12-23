@@ -122,12 +122,12 @@ fun HealthScreen(address: String, onBack: () -> Unit, tab: Int = 0) {
     var data by remember { mutableStateOf<Data?>(null) }
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
-    var goal by remember { mutableIntStateOf(AppSettings.stepGoal(ctx)) }
+    var goal by remember { mutableIntStateOf(AppSettings.stepGoal(ctx, address)) }
     val states by it.mauronofrio.modwatch.link.WatchHub.states.collectAsStateWithLifecycle()
     val connected = states[address]?.connection == it.mauronofrio.modwatch.link.Connection.CONNECTED
 
     LaunchedEffect(kind, period, anchor, changes, goal) {
-        data = withContext(Dispatchers.IO) { load(db, k, p, day, goal) }
+        data = withContext(Dispatchers.IO) { load(db, address, k, p, day, goal) }
     }
 
     fun shift(n: Long) {
@@ -196,19 +196,19 @@ fun HealthScreen(address: String, onBack: () -> Unit, tab: Int = 0) {
         onDismissRequest = { confirm = false },
         title = { Text(tr(R.string.health_clear)) },
         text = { Text(tr(R.string.health_clear_text)) },
-        confirmButton = { TextButton(onClick = { confirm = false; Thread { db.clear() }.start() }) { Text(tr(R.string.delete)) } },
+        confirmButton = { TextButton(onClick = { confirm = false; Thread { db.clear(address) }.start() }) { Text(tr(R.string.delete)) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr(R.string.cancel)) } },
     )
 }
 
-private fun load(db: HealthDb, k: Kind, p: Period, day: LocalDate, goal: Int): Data {
+private fun load(db: HealthDb, address: String, k: Kind, p: Period, day: LocalDate, goal: Int): Data {
     val nf = NumberFormat.getIntegerInstance()
     val (from, to) = when (p) {
         Period.DAY -> day.minusDays(1) to day.plusDays(1)
         Period.MONTH -> YearMonth.from(day).atDay(1).minusDays(1) to YearMonth.from(day).atEndOfMonth().plusDays(1)
         Period.YEAR -> LocalDate.of(day.year, 1, 1).minusDays(1) to LocalDate.of(day.year + 1, 1, 1)
     }
-    val l: List<HealthBlock> = db.range(from.atStartOfDay(), to.atStartOfDay())
+    val l: List<HealthBlock> = db.range(address, from.atStartOfDay(), to.atStartOfDay())
     val month = YearMonth.from(day)
     fun avg(v: IntArray) = v.filter { it > 0 }.let { if (it.isEmpty()) 0 else it.sum() / it.size }
     return when (k) {
@@ -347,12 +347,12 @@ fun HealthSection(address: String, connected: Boolean, onOpen: (Int) -> Unit) {
     val db = remember { HealthDb.get(ctx) }
     val changes by db.changes.collectAsStateWithLifecycle()
     var values by remember { mutableStateOf(listOf<String?>(null, null, null)) }
-    var goal by remember { mutableIntStateOf(AppSettings.stepGoal(ctx)) }
+    var goal by remember { mutableIntStateOf(AppSettings.stepGoal(ctx, address)) }
     LaunchedEffect(changes, goal) {
         values = withContext(Dispatchers.IO) {
             val today = LocalDate.now()
             val nf = NumberFormat.getIntegerInstance()
-            val l = db.range(today.minusDays(1).atStartOfDay(), today.plusDays(1).atStartOfDay())
+            val l = db.range(address, today.minusDays(1).atStartOfDay(), today.plusDays(1).atStartOfDay())
             val steps = l.filter { it.start.toLocalDate() == today }
             listOf(
                 hrDay(l, today)?.let { tr(R.string.bpm_value, it.avg) + " (${it.min}–${it.max})" },
@@ -421,7 +421,7 @@ fun GoalRow(address: String, connected: Boolean, goal: Int, indent: androidx.com
                 if (v != goal) scope.launch {
                     val ok = runCatching { WatchHub.links[address]?.ask(goalSetCommand(v)) }.getOrNull() == "1"
                     failed = !ok
-                    if (ok) { AppSettings.setStepGoal(ctx, v); onChanged(v) }
+                    if (ok) { AppSettings.setStepGoal(ctx, address, v); onChanged(v) }
                 }
             }) { Text(tr(R.string.save)) } },
             dismissButton = { TextButton(onClick = { editing = false }) { Text(tr(R.string.cancel)) } },

@@ -280,7 +280,7 @@
     <string name="sleep_awake">Sveglio</string>
     <string name="health_empty">Nessun dato. Indossa l\'orologio e tienilo collegato al telefono.</string>
     <string name="health_clear">Cancella i dati di salute</string>
-    <string name="health_clear_text">Tutti i dati di salute salvati sul telefono verranno cancellati. Gli ultimi 7 giorni ancora sull\'orologio torneranno al prossimo collegamento.</string>
+    <string name="health_clear_text">I dati di salute di questo orologio salvati sul telefono verranno cancellati. Gli ultimi 7 giorni ancora sull\'orologio torneranno al prossimo collegamento.</string>
     <string name="delete">Cancella</string>
     <string name="hr_measure">Misura del battito</string>
     <string name="hr_off">Spenta</string>

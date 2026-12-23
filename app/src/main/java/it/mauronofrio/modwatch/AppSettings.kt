@@ -27,9 +27,9 @@ object AppSettings {
     fun weatherMessage(ctx: Context): String? = prefs(ctx).getString("weatherMessage", null)
     fun setWeatherMessage(ctx: Context, js: String) = prefs(ctx).edit().putString("weatherMessage", js).apply()
 
-    /** Obiettivo dei passi: quello dell'orologio, ricordato per quando è scollegato. */
-    fun stepGoal(ctx: Context) = prefs(ctx).getInt("stepGoal", 8000)
-    fun setStepGoal(ctx: Context, goal: Int) = prefs(ctx).edit().putInt("stepGoal", goal).apply()
+    /** Obiettivo dei passi di ogni orologio: il suo, ricordato per quando è scollegato. */
+    fun stepGoal(ctx: Context, address: String) = prefs(ctx).getInt("stepGoal:$address", prefs(ctx).getInt("stepGoal", 8000))
+    fun setStepGoal(ctx: Context, address: String, goal: Int) = prefs(ctx).edit().putInt("stepGoal:$address", goal).apply()
 
     /** L'avviso su Gadgetbridge è già stato visto. */
     fun gadgetbridgeSeen(ctx: Context) = prefs(ctx).getBoolean("gbSeen", false)

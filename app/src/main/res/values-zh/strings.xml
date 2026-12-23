@@ -280,7 +280,7 @@
     <string name="sleep_awake">清醒</string>
     <string name="health_empty">没有数据。请佩戴手表并保持与手机连接。</string>
     <string name="health_clear">删除健康数据</string>
-    <string name="health_clear_text">手机上保存的所有健康数据都将被删除。手表上仍保留的最近 7 天数据会在下次连接时恢复。</string>
+    <string name="health_clear_text">手机上保存的这块手表的健康数据将被删除。手表上仍保留的最近 7 天数据会在下次连接时恢复。</string>
     <string name="delete">删除</string>
     <string name="hr_measure">心率测量</string>
     <string name="hr_off">关闭</string>

@@ -280,7 +280,7 @@
     <string name="sleep_awake">Бодрствование</string>
     <string name="health_empty">Нет данных. Носите часы и держите их подключёнными к телефону.</string>
     <string name="health_clear">Удалить данные о здоровье</string>
-    <string name="health_clear_text">Все данные о здоровье, сохранённые на телефоне, будут удалены. Последние 7 дней, которые ещё есть на часах, вернутся при следующем подключении.</string>
+    <string name="health_clear_text">Данные о здоровье этих часов, сохранённые на телефоне, будут удалены. Последние 7 дней, которые ещё есть на часах, вернутся при следующем подключении.</string>
     <string name="delete">Удалить</string>
     <string name="hr_measure">Измерение пульса</string>
     <string name="hr_off">Выключено</string>

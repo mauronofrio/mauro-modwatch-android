@@ -280,7 +280,7 @@
     <string name="sleep_awake">Wach</string>
     <string name="health_empty">Keine Daten. Trag die Uhr und halte sie mit dem Telefon verbunden.</string>
     <string name="health_clear">Gesundheitsdaten löschen</string>
-    <string name="health_clear_text">Alle auf dem Telefon gespeicherten Gesundheitsdaten werden gelöscht. Die letzten 7 Tage, die noch auf der Uhr sind, kommen bei der nächsten Verbindung zurück.</string>
+    <string name="health_clear_text">Die auf dem Telefon gespeicherten Gesundheitsdaten dieser Uhr werden gelöscht. Die letzten 7 Tage, die noch auf der Uhr sind, kommen bei der nächsten Verbindung zurück.</string>
     <string name="delete">Löschen</string>
     <string name="hr_measure">Pulsmessung</string>
     <string name="hr_off">Aus</string>
