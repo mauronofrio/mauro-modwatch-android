@@ -362,11 +362,13 @@ fun HealthSection(address: String, connected: Boolean, onOpen: (Int) -> Unit) {
         }
     }
     Section(tr(R.string.health)) {
+        // Battito, sonno, passi: l'obiettivo dei passi sta subito sotto i passi. [i] è la scheda (0 passi, 1 battito, 2 sonno)
         listOf(
-            Triple(R.drawable.ic_steps, R.string.tab_steps, MaterialTheme.colorScheme.primary),
-            Triple(R.drawable.ic_heart, R.string.tab_hr, Color(0xFFE0605A)),
-            Triple(R.drawable.ic_moon, R.string.tab_sleep, Color(0xFF4DD0C0)),
-        ).forEachIndexed { i, (icon, name, color) ->
+            Triple(1, R.drawable.ic_heart, Color(0xFFE0605A)),
+            Triple(2, R.drawable.ic_moon, Color(0xFF4DD0C0)),
+            Triple(0, R.drawable.ic_steps, MaterialTheme.colorScheme.primary),
+        ).forEach { (i, icon, color) ->
+            val name = listOf(R.string.tab_steps, R.string.tab_hr, R.string.tab_sleep)[i]
             Row(Modifier.fillMaxWidth().clickable { onOpen(i) }.padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(androidx.compose.ui.res.painterResource(icon), null, tint = color, modifier = Modifier.size(22.dp))
@@ -378,8 +380,15 @@ fun HealthSection(address: String, connected: Boolean, onOpen: (Int) -> Unit) {
             }
         }
         // Obiettivo dei passi: si cambia sull'orologio, quindi solo da collegato
-        Item(tr(R.string.step_goal), if (failed) tr(R.string.not_saved) else NumberFormat.getIntegerInstance().format(goal),
-            onClick = if (connected) ({ editing = true }) else null) { if (connected) Chevron() }
+        // Allineata al testo delle righe sopra, sotto i passi
+        Row(Modifier.fillMaxWidth().then(if (connected) Modifier.clickable { editing = true } else Modifier)
+            .padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(36.dp))
+            Text(tr(R.string.step_goal), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Text(if (failed) tr(R.string.not_saved) else NumberFormat.getIntegerInstance().format(goal),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (connected) { Spacer(Modifier.width(8.dp)); Chevron() }
+        }
     }
 
     if (editing) {
