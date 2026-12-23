@@ -31,8 +31,11 @@ private val WATCH_FILE = Regex("""modwatch\.json|modwatch\.log\.json|mwlang\.jso
 /** Solo questi file dell'orologio vanno nel backup e, soprattutto, si riscrivono: mai codice. */
 fun isBackupWatchFile(name: String) = WATCH_FILE.matches(name)
 
-/** L'espressione che elenca sull'orologio i file da salvare. */
-const val BACKUP_LIST_QUERY = """require("Storage").list(/^(modwatch\.json|modwatch\.log\.json|mwlang\.json|mwface\.[A-Za-z0-9_-]{1,30}\.json)$/)"""
+/**
+ * L'espressione che elenca sull'orologio i file da salvare. Espruino non conosce {1,30}:
+ * qui basta +, il limite di lunghezza lo applica [parseBackupFileList].
+ */
+const val BACKUP_LIST_QUERY = """require("Storage").list(/^(modwatch\.json|modwatch\.log\.json|mwlang\.json|mwface\.[A-Za-z0-9_-]+\.json)$/)"""
 
 private const val MAX_FILE = 256 * 1024
 private const val MAX_HEALTH = 32 * 1024 * 1024

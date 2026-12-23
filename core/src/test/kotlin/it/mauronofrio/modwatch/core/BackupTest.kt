@@ -57,6 +57,13 @@ class BackupTest {
     }
 
     @Test
+    fun listQueryRunsOnEspruino() {
+        // Espruino ignores counted quantifiers like {1,30}: the watch faces would not be listed.
+        assertFalse(Regex("""\{\d""").containsMatchIn(BACKUP_LIST_QUERY))
+        assertTrue(BACKUP_LIST_QUERY.contains("""mwface\.[A-Za-z0-9_-]+\.json"""))
+    }
+
+    @Test
     fun notABackup() {
         assertNull(decodeBackup("ciao".toByteArray()))
         assertNull(decodeBackup(zip(mapOf("altro.txt" to "x"))))
