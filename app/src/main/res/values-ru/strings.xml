@@ -290,4 +290,9 @@
     <string name="step_goal">Цель по шагам</string>
     <string name="app_language">Язык приложения</string>
     <string name="app_language_auto">Автоматически (язык телефона)</string>
+    <string name="app_update_title">Доступно обновление</string>
+    <string name="app_update_message">Доступна версия %1$s (установлена: %2$s). Загрузка откроется в браузере.</string>
+    <string name="app_update_later">Позже</string>
+    <string name="app_update_whats_new">Что нового</string>
+    <string name="app_update_download">Скачать</string>
 </resources>

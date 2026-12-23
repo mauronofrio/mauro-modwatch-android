@@ -290,4 +290,9 @@
     <string name="step_goal">Objectif de pas</string>
     <string name="app_language">Langue de l\'app</string>
     <string name="app_language_auto">Automatique (langue du téléphone)</string>
+    <string name="app_update_title">Mise à jour disponible</string>
+    <string name="app_update_message">La version %1$s est disponible (installée : %2$s). Le téléchargement s\'ouvre dans le navigateur.</string>
+    <string name="app_update_later">Plus tard</string>
+    <string name="app_update_whats_new">Nouveautés</string>
+    <string name="app_update_download">Télécharger</string>
 </resources>

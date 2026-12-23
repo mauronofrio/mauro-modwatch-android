@@ -290,4 +290,9 @@
     <string name="step_goal">步数目标</string>
     <string name="app_language">应用语言</string>
     <string name="app_language_auto">自动（手机语言）</string>
+    <string name="app_update_title">有可用更新</string>
+    <string name="app_update_message">版本 %1$s 已推出（已安装：%2$s）。下载将在浏览器中打开。</string>
+    <string name="app_update_later">稍后</string>
+    <string name="app_update_whats_new">新功能</string>
+    <string name="app_update_download">下载</string>
 </resources>

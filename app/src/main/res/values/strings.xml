@@ -292,4 +292,9 @@
     <string name="step_goal">Step goal</string>
     <string name="app_language">App language</string>
     <string name="app_language_auto">Automatic (phone language)</string>
+    <string name="app_update_title">Update available</string>
+    <string name="app_update_message">Version %1$s is available (installed: %2$s). The download opens in your browser.</string>
+    <string name="app_update_later">Later</string>
+    <string name="app_update_whats_new">What\'s new</string>
+    <string name="app_update_download">Download</string>
 </resources>

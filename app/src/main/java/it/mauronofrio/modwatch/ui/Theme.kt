@@ -26,6 +26,12 @@ private val Light = lightColorScheme(
     onSurfaceVariant = Color(0xFF5E5446),
     outline = Color(0xFF9A8F80),
     error = Color(0xFFB3261E),
+    // Finestre di dialogo e menu: nei toni della carta, non nel grigio-lilla di serie
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFBF7F1),
+    surfaceContainer = Color(0xFFF6F0E7),
+    surfaceContainerHigh = Color(0xFFF1E9DD),
+    surfaceContainerHighest = Color(0xFFEDE6DC),
 )
 
 private val Dark = darkColorScheme(
@@ -45,6 +51,12 @@ private val Dark = darkColorScheme(
     onSurfaceVariant = Color(0xFFBCAF9C),
     outline = Color(0xFF7E7262),
     error = Color(0xFFFFB4AB),
+    // Finestre di dialogo e menu: nei toni dell'inchiostro caldo, non nel grigio-blu di serie
+    surfaceContainerLowest = Color(0xFF100D0A),
+    surfaceContainerLow = Color(0xFF1A1611),
+    surfaceContainer = Color(0xFF221C15),
+    surfaceContainerHigh = Color(0xFF2A2219),
+    surfaceContainerHighest = Color(0xFF332A1F),
 )
 
 @Composable

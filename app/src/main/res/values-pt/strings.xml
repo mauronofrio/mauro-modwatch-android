@@ -290,4 +290,9 @@
     <string name="step_goal">Meta de passos</string>
     <string name="app_language">Idioma da app</string>
     <string name="app_language_auto">Automático (idioma do telemóvel)</string>
+    <string name="app_update_title">Atualização disponível</string>
+    <string name="app_update_message">A versão %1$s está disponível (instalada: %2$s). A transferência abre no navegador.</string>
+    <string name="app_update_later">Mais tarde</string>
+    <string name="app_update_whats_new">Novidades</string>
+    <string name="app_update_download">Transferir</string>
 </resources>

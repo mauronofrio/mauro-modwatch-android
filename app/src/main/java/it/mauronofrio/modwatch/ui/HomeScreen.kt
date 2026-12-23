@@ -58,6 +58,7 @@ import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.link.WatchService
 import it.mauronofrio.modwatch.link.WatchState
 import it.mauronofrio.modwatch.pair.Pairing
+import it.mauronofrio.modwatch.update.AppUpdater
 import it.mauronofrio.modwatch.update.Updater
 import java.text.DateFormat
 import java.util.Date
@@ -70,6 +71,14 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
     val states by WatchHub.states.collectAsStateWithLifecycle()
     val check by Updater.check.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { Updater.refresh() }
+    // Aggiornamento dell'app: la finestra si apre da sola una volta, poi resta l'icona in alto
+    val appUpdate by AppUpdater.update.collectAsStateWithLifecycle()
+    var showAppUpdate by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        AppUpdater.checkOnce(ctx)
+        if (AppUpdater.update.value != null && !AppUpdater.offered) { AppUpdater.offered = true; showAppUpdate = true }
+    }
+    appUpdate?.let { u -> if (showAppUpdate) AppUpdateDialog(u) { showAppUpdate = false } }
     var watches by remember { mutableStateOf(WatchStore.all(ctx)) }
     var error by remember { mutableStateOf<String?>(null) }
     LifecycleResumeEffect(Unit) { watches = WatchStore.all(ctx); onPauseOrDispose {} }
@@ -116,6 +125,9 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         TopBar("Mauro ModWatch") {
+            if (appUpdate != null) IconButton(onClick = { showAppUpdate = true }, modifier = Modifier.size(36.dp)) {
+                Icon(painterResource(R.drawable.ic_update), tr(R.string.app_update_title), tint = MaterialTheme.colorScheme.primary)
+            }
             IconButton(onClick = onSettings, modifier = Modifier.size(36.dp)) { IconRes(R.drawable.ic_gear, tr(R.string.settings)) }
         }
         if (!btOn) {
