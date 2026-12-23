@@ -93,3 +93,14 @@ private fun readAtMost(z: ZipInputStream, max: Int): ByteArray? {
         if (out.size() > max) return null
     }
 }
+
+/** I nomi dei file nella risposta a [BACKUP_LIST_QUERY], solo quelli ammessi. */
+fun parseBackupFileList(json: String?): List<String> = runCatching {
+    (Json.parseToJsonElement(json ?: return emptyList()) as kotlinx.serialization.json.JsonArray)
+        .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.filter(::isBackupWatchFile)
+}.getOrDefault(emptyList())
+
+/** Un pezzo di file letto dall'orologio: la risposta è una stringa JSON in base64. */
+fun decodeBase64Reply(json: String?): ByteArray? = runCatching {
+    java.util.Base64.getDecoder().decode((Json.parseToJsonElement(json ?: return null) as JsonPrimitive).content)
+}.getOrNull()

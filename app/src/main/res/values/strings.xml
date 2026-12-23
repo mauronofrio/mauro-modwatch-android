@@ -297,4 +297,21 @@
     <string name="app_update_later">Later</string>
     <string name="app_update_whats_new">What\'s new</string>
     <string name="app_update_download">Download</string>
+    <string name="backup">Backup</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_export_sub">Settings, health and watch faces in one file</string>
+    <string name="backup_restore">Restore backup</string>
+    <string name="backup_restore_sub">From a file exported earlier</string>
+    <string name="backup_saving">Saving backup…</string>
+    <string name="backup_reading_watch">Reading data from the watch…</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_saved_no_watch">Backup saved, without the data on the watch: it wasn\'t connected</string>
+    <string name="backup_restore_q">Restore the backup of %1$s?</string>
+    <string name="backup_restore_text">This watch\'s settings in the app go back to those in the backup and the health history is merged with the current one. With the watch connected, its settings, alarms and watch faces are rewritten too.</string>
+    <string name="backup_restore_do">Restore</string>
+    <string name="backup_restoring">Restoring…</string>
+    <string name="backup_writing">Writing %1$s…</string>
+    <string name="backup_restored">Backup restored</string>
+    <string name="backup_restored_no_watch">App and health restored. For the watch, repeat with the watch connected</string>
+    <string name="backup_invalid">The file is not a Mauro ModWatch backup</string>
 </resources>

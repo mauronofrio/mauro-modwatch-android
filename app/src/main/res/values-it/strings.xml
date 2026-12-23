@@ -295,4 +295,21 @@
     <string name="app_update_later">Più tardi</string>
     <string name="app_update_whats_new">Novità</string>
     <string name="app_update_download">Scarica</string>
+    <string name="backup">Backup</string>
+    <string name="backup_export">Esporta backup</string>
+    <string name="backup_export_sub">Impostazioni, salute e quadranti in un file</string>
+    <string name="backup_restore">Ripristina backup</string>
+    <string name="backup_restore_sub">Da un file esportato prima</string>
+    <string name="backup_saving">Salvo il backup…</string>
+    <string name="backup_reading_watch">Leggo i dati dall\'orologio…</string>
+    <string name="backup_saved">Backup salvato</string>
+    <string name="backup_saved_no_watch">Backup salvato, senza i dati sull\'orologio: non era collegato</string>
+    <string name="backup_restore_q">Ripristinare il backup del %1$s?</string>
+    <string name="backup_restore_text">Le impostazioni di questo orologio nell\'app tornano come nel backup e lo storico di salute si unisce a quello attuale. Con l\'orologio collegato si riscrivono anche impostazioni, sveglie e quadranti sull\'orologio.</string>
+    <string name="backup_restore_do">Ripristina</string>
+    <string name="backup_restoring">Ripristino…</string>
+    <string name="backup_writing">Scrivo %1$s…</string>
+    <string name="backup_restored">Backup ripristinato</string>
+    <string name="backup_restored_no_watch">Ripristinati app e salute. Per l\'orologio ripeti con l\'orologio collegato</string>
+    <string name="backup_invalid">Il file non è un backup di Mauro ModWatch</string>
 </resources>

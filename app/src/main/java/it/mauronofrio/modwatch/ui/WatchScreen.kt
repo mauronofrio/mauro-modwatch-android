@@ -177,6 +177,9 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         if (locked) Box(Modifier.matchParentSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {})
         }
 
+        // Anche da scollegato: si salvano e ripristinano almeno i dati dell'app
+        BackupSection(address, on)
+
         if (on) Section(tr(R.string.details)) {
             s?.firmware?.let { Item(tr(R.string.bangle_firmware)) { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             s?.timeSynced?.let {

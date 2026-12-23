@@ -295,4 +295,21 @@
     <string name="app_update_later">Später</string>
     <string name="app_update_whats_new">Neuigkeiten</string>
     <string name="app_update_download">Herunterladen</string>
+    <string name="backup">Sicherung</string>
+    <string name="backup_export">Sicherung exportieren</string>
+    <string name="backup_export_sub">Einstellungen, Gesundheit und Zifferblätter in einer Datei</string>
+    <string name="backup_restore">Sicherung wiederherstellen</string>
+    <string name="backup_restore_sub">Aus einer zuvor exportierten Datei</string>
+    <string name="backup_saving">Sicherung wird gespeichert…</string>
+    <string name="backup_reading_watch">Daten der Uhr werden gelesen…</string>
+    <string name="backup_saved">Sicherung gespeichert</string>
+    <string name="backup_saved_no_watch">Sicherung gespeichert, ohne die Daten der Uhr: Sie war nicht verbunden</string>
+    <string name="backup_restore_q">Sicherung vom %1$s wiederherstellen?</string>
+    <string name="backup_restore_text">Die Einstellungen dieser Uhr in der App werden wie in der Sicherung, und der Gesundheitsverlauf wird mit dem aktuellen zusammengeführt. Ist die Uhr verbunden, werden auch ihre Einstellungen, Wecker und Zifferblätter neu geschrieben.</string>
+    <string name="backup_restore_do">Wiederherstellen</string>
+    <string name="backup_restoring">Wird wiederhergestellt…</string>
+    <string name="backup_writing">Schreibe %1$s…</string>
+    <string name="backup_restored">Sicherung wiederhergestellt</string>
+    <string name="backup_restored_no_watch">App und Gesundheit wiederhergestellt. Für die Uhr mit verbundener Uhr wiederholen</string>
+    <string name="backup_invalid">Die Datei ist keine Mauro-ModWatch-Sicherung</string>
 </resources>

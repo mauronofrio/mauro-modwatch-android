@@ -49,6 +49,14 @@ class BackupTest {
     }
 
     @Test
+    fun watchReplies() {
+        assertEquals(listOf("modwatch.json", "mwface.blu.json"), parseBackupFileList("""["modwatch.json","modwatch.app.js","mwface.blu.json"]"""))
+        assertEquals(emptyList<String>(), parseBackupFileList("null"))
+        assertArrayEquals("ciao".toByteArray(), decodeBase64Reply("\"Y2lhbw==\""))
+        assertNull(decodeBase64Reply("\"%%\""))
+    }
+
+    @Test
     fun notABackup() {
         assertNull(decodeBackup("ciao".toByteArray()))
         assertNull(decodeBackup(zip(mapOf("altro.txt" to "x"))))

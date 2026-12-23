@@ -295,4 +295,21 @@
     <string name="app_update_later">Позже</string>
     <string name="app_update_whats_new">Что нового</string>
     <string name="app_update_download">Скачать</string>
+    <string name="backup">Резервная копия</string>
+    <string name="backup_export">Экспорт копии</string>
+    <string name="backup_export_sub">Настройки, здоровье и циферблаты в одном файле</string>
+    <string name="backup_restore">Восстановить копию</string>
+    <string name="backup_restore_sub">Из ранее экспортированного файла</string>
+    <string name="backup_saving">Сохранение копии…</string>
+    <string name="backup_reading_watch">Чтение данных с часов…</string>
+    <string name="backup_saved">Копия сохранена</string>
+    <string name="backup_saved_no_watch">Копия сохранена без данных часов: они не были подключены</string>
+    <string name="backup_restore_q">Восстановить копию от %1$s?</string>
+    <string name="backup_restore_text">Настройки этих часов в приложении вернутся к сохранённым, а история здоровья объединится с текущей. Если часы подключены, на них также будут перезаписаны настройки, будильники и циферблаты.</string>
+    <string name="backup_restore_do">Восстановить</string>
+    <string name="backup_restoring">Восстановление…</string>
+    <string name="backup_writing">Запись %1$s…</string>
+    <string name="backup_restored">Копия восстановлена</string>
+    <string name="backup_restored_no_watch">Приложение и здоровье восстановлены. Для часов повторите с подключёнными часами</string>
+    <string name="backup_invalid">Файл не является копией Mauro ModWatch</string>
 </resources>

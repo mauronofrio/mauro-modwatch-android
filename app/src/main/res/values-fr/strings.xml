@@ -295,4 +295,21 @@
     <string name="app_update_later">Plus tard</string>
     <string name="app_update_whats_new">Nouveautés</string>
     <string name="app_update_download">Télécharger</string>
+    <string name="backup">Sauvegarde</string>
+    <string name="backup_export">Exporter la sauvegarde</string>
+    <string name="backup_export_sub">Réglages, santé et cadrans dans un fichier</string>
+    <string name="backup_restore">Restaurer une sauvegarde</string>
+    <string name="backup_restore_sub">Depuis un fichier exporté avant</string>
+    <string name="backup_saving">Enregistrement…</string>
+    <string name="backup_reading_watch">Lecture des données de la montre…</string>
+    <string name="backup_saved">Sauvegarde enregistrée</string>
+    <string name="backup_saved_no_watch">Sauvegarde enregistrée, sans les données de la montre : elle n\'était pas connectée</string>
+    <string name="backup_restore_q">Restaurer la sauvegarde du %1$s ?</string>
+    <string name="backup_restore_text">Les réglages de cette montre dans l\'app reviennent à ceux de la sauvegarde et l\'historique de santé est fusionné avec l\'actuel. Montre connectée, ses réglages, alarmes et cadrans sont aussi réécrits.</string>
+    <string name="backup_restore_do">Restaurer</string>
+    <string name="backup_restoring">Restauration…</string>
+    <string name="backup_writing">Écriture de %1$s…</string>
+    <string name="backup_restored">Sauvegarde restaurée</string>
+    <string name="backup_restored_no_watch">App et santé restaurées. Pour la montre, recommencez montre connectée</string>
+    <string name="backup_invalid">Le fichier n\'est pas une sauvegarde Mauro ModWatch</string>
 </resources>

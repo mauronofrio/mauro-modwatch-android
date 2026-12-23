@@ -295,4 +295,21 @@
     <string name="app_update_later">Más tarde</string>
     <string name="app_update_whats_new">Novedades</string>
     <string name="app_update_download">Descargar</string>
+    <string name="backup">Copia de seguridad</string>
+    <string name="backup_export">Exportar copia</string>
+    <string name="backup_export_sub">Ajustes, salud y esferas en un archivo</string>
+    <string name="backup_restore">Restaurar copia</string>
+    <string name="backup_restore_sub">Desde un archivo exportado antes</string>
+    <string name="backup_saving">Guardando la copia…</string>
+    <string name="backup_reading_watch">Leyendo datos del reloj…</string>
+    <string name="backup_saved">Copia guardada</string>
+    <string name="backup_saved_no_watch">Copia guardada, sin los datos del reloj: no estaba conectado</string>
+    <string name="backup_restore_q">¿Restaurar la copia del %1$s?</string>
+    <string name="backup_restore_text">Los ajustes de este reloj en la app vuelven a los de la copia y el historial de salud se une al actual. Con el reloj conectado también se reescriben sus ajustes, alarmas y esferas.</string>
+    <string name="backup_restore_do">Restaurar</string>
+    <string name="backup_restoring">Restaurando…</string>
+    <string name="backup_writing">Escribiendo %1$s…</string>
+    <string name="backup_restored">Copia restaurada</string>
+    <string name="backup_restored_no_watch">App y salud restauradas. Para el reloj, repite con el reloj conectado</string>
+    <string name="backup_invalid">El archivo no es una copia de Mauro ModWatch</string>
 </resources>

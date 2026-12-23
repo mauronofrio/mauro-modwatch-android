@@ -295,4 +295,21 @@
     <string name="app_update_later">稍后</string>
     <string name="app_update_whats_new">新功能</string>
     <string name="app_update_download">下载</string>
+    <string name="backup">备份</string>
+    <string name="backup_export">导出备份</string>
+    <string name="backup_export_sub">设置、健康数据和表盘保存在一个文件中</string>
+    <string name="backup_restore">恢复备份</string>
+    <string name="backup_restore_sub">从之前导出的文件</string>
+    <string name="backup_saving">正在保存备份…</string>
+    <string name="backup_reading_watch">正在读取手表数据…</string>
+    <string name="backup_saved">备份已保存</string>
+    <string name="backup_saved_no_watch">备份已保存，但不含手表上的数据：手表未连接</string>
+    <string name="backup_restore_q">恢复 %1$s 的备份？</string>
+    <string name="backup_restore_text">应用中这块手表的设置将恢复为备份中的设置，健康记录会与当前记录合并。手表连接时，手表上的设置、闹钟和表盘也会被重写。</string>
+    <string name="backup_restore_do">恢复</string>
+    <string name="backup_restoring">正在恢复…</string>
+    <string name="backup_writing">正在写入 %1$s…</string>
+    <string name="backup_restored">备份已恢复</string>
+    <string name="backup_restored_no_watch">已恢复应用和健康数据。手表部分请在手表连接时重试</string>
+    <string name="backup_invalid">该文件不是 Mauro ModWatch 备份</string>
 </resources>

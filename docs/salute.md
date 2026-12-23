@@ -58,7 +58,7 @@ Lo schermo dell'orologio è piccolo: lo storico di passi, battito e sonno si leg
 
 - Un database SQLite dell'app, una riga per blocco: inizio del blocco (istante, chiave), passi, battito minimo e massimo, movimento, attività.
 - Ora locale (mia scelta): l'orologio scrive i blocchi nell'ora locale, che il telefono stesso gli imposta; il telefono li converte in istanti col fuso attuale al momento della ricezione.
-- Più orologi (mia scelta): un solo storico, perché la salute è della persona. Se due orologi hanno lo stesso blocco, si tiene quello con più passi.
+- Più orologi: uno storico per orologio (scelta dell'utente, come la sezione Salute dentro ogni orologio). Lo stesso blocco ricevuto due volte: si tiene quello con più passi.
 - Il database non va nei backup (l'app ha già `allowBackup="false"`).
 - Nella sezione Salute un'azione "Cancella i dati di salute", con conferma.
 

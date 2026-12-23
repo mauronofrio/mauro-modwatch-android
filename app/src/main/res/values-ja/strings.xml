@@ -295,4 +295,21 @@
     <string name="app_update_later">後で</string>
     <string name="app_update_whats_new">新機能</string>
     <string name="app_update_download">ダウンロード</string>
+    <string name="backup">バックアップ</string>
+    <string name="backup_export">バックアップを書き出す</string>
+    <string name="backup_export_sub">設定・健康データ・文字盤を1つのファイルに</string>
+    <string name="backup_restore">バックアップから復元</string>
+    <string name="backup_restore_sub">以前に書き出したファイルから</string>
+    <string name="backup_saving">バックアップを保存中…</string>
+    <string name="backup_reading_watch">時計のデータを読み込み中…</string>
+    <string name="backup_saved">バックアップを保存しました</string>
+    <string name="backup_saved_no_watch">時計が接続されていなかったため、時計のデータなしで保存しました</string>
+    <string name="backup_restore_q">%1$s のバックアップを復元しますか？</string>
+    <string name="backup_restore_text">アプリ内のこの時計の設定はバックアップの内容に戻り、健康データの履歴は現在のものと統合されます。時計が接続されていれば、時計の設定・アラーム・文字盤も書き直されます。</string>
+    <string name="backup_restore_do">復元</string>
+    <string name="backup_restoring">復元中…</string>
+    <string name="backup_writing">%1$s を書き込み中…</string>
+    <string name="backup_restored">バックアップを復元しました</string>
+    <string name="backup_restored_no_watch">アプリと健康データを復元しました。時計の分は時計を接続して再度実行してください</string>
+    <string name="backup_invalid">このファイルは Mauro ModWatch のバックアップではありません</string>
 </resources>
