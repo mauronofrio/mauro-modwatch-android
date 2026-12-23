@@ -22,7 +22,7 @@ Oggi il telefono parla con l'orologio tramite Gadgetbridge, che supporta decine 
 
 - Altri dispositivi.
 - iPhone in questa app: sarà un'app separata (vedi sotto).
-- Dati di salute sul telefono (restano sull'orologio), risposte rapide, aggiornamento di ModWatch dall'app: in versioni successive.
+- Risposte rapide: in versioni successive. (Salute e aggiornamento di ModWatch dall'app sono arrivati dopo: vedi `docs/salute.md`.)
 
 ## Vincoli
 

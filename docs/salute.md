@@ -1,6 +1,6 @@
 # Salute nell'app – progetto
 
-Data: 2026-12-23. Stato: in approvazione.
+Data: 2026-12-23. Stato: approvato e realizzato.
 Riguarda l'app Android (mauro-modwatch-android) e l'orologio (mauro-modwatch).
 
 ## Perché
