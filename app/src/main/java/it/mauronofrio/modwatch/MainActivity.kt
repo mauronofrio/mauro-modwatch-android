@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
                         val rest = screen.removePrefix(HEALTH)
                         val address = rest.substringAfter(':')
                         BackHandler { screen = address }
-                        HealthScreen(onBack = { screen = address }, tab = rest.substringBefore(':').toIntOrNull() ?: 0)
+                        HealthScreen(address, onBack = { screen = address }, tab = rest.substringBefore(':').toIntOrNull() ?: 0)
                     } else if (screen.startsWith(MENU)) {
                         val address = screen.removePrefix(MENU)
                         BackHandler { screen = address }

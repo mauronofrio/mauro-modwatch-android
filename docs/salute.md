@@ -10,7 +10,7 @@ Lo schermo dell'orologio è piccolo: lo storico di passi, battito e sonno si leg
 ## Obiettivi
 
 1. L'app riceve dall'orologio i blocchi di salute da 10 minuti e li conserva sul telefono, senza limite di tempo.
-2. Una sezione "Salute" nell'app, aperta dalla schermata dell'orologio, con tre tab: Passi, Battito, Sonno. In ogni tab si sceglie Giorno, Mese o Anno e ci si sposta nel tempo con le frecce.
+2. Una sezione "Salute" nell'app, aperta dalla schermata dell'orologio, con tre tab: Battito, Sonno, Passi. In ogni tab si sceglie Giorno, Mese o Anno e ci si sposta nel tempo con le frecce.
 3. La misura del battito (attiva o no, ogni quanti minuti) si sceglie dall'app.
 4. Sull'orologio restano solo le pagine del momento: passi di oggi, battito attuale, notte appena passata.
 
@@ -65,7 +65,7 @@ Lo schermo dell'orologio è piccolo: lo storico di passi, battito e sonno si leg
 ### Sezione Salute nell'app
 
 - Si apre dalla sezione Salute in cima alla schermata dell'orologio (scelta dell'utente: tutto dentro il dispositivo): tre righe, Passi, Battito e Sonno, con l'icona e il valore di oggi; il tocco apre la scheda corrispondente. Funziona anche con l'orologio scollegato (mostra i dati salvati).
-- Tre tab: **Passi**, **Battito**, **Sonno**. In ognuno **Giorno | Mese | Anno** e le frecce ‹ › per spostarsi; la freccia avanti si ferma a oggi.
+- Tre tab: **Battito**, **Sonno**, **Passi** (scelta dell'utente). Nella tab Passi anche l'obiettivo, modificabile con − e +. In ognuno **Giorno | Mese | Anno** e le frecce ‹ › per spostarsi; la freccia avanti si ferma a oggi.
 
 | Tab | Giorno | Mese | Anno |
 |---|---|---|---|

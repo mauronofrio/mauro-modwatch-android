@@ -90,7 +90,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class Kind { STEPS, HR, SLEEP }
+private enum class Kind { HR, SLEEP, STEPS }     // nell'ordine delle schede
 private enum class Period { DAY, MONTH, YEAR }
 
 /** I dati di un periodo, già pronti da disegnare. */
@@ -109,7 +109,7 @@ private val SLEEP_COLORS = listOf(Color(0xFFE0605A), Color(0xFF4DD0C0), Color(0x
  * In ogni tab: giorno (ora per ora), mese (giorno per giorno) o anno (mese per mese), con le frecce per spostarsi.
  */
 @Composable
-fun HealthScreen(onBack: () -> Unit, tab: Int = 0) {
+fun HealthScreen(address: String, onBack: () -> Unit, tab: Int = 0) {
     val ctx = LocalContext.current
     val db = remember { HealthDb.get(ctx) }
     val changes by db.changes.collectAsStateWithLifecycle()
@@ -122,9 +122,11 @@ fun HealthScreen(onBack: () -> Unit, tab: Int = 0) {
     var data by remember { mutableStateOf<Data?>(null) }
     var menu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
-    val goal = AppSettings.stepGoal(ctx)
+    var goal by remember { mutableIntStateOf(AppSettings.stepGoal(ctx)) }
+    val states by it.mauronofrio.modwatch.link.WatchHub.states.collectAsStateWithLifecycle()
+    val connected = states[address]?.connection == it.mauronofrio.modwatch.link.Connection.CONNECTED
 
-    LaunchedEffect(kind, period, anchor, changes) {
+    LaunchedEffect(kind, period, anchor, changes, goal) {
         data = withContext(Dispatchers.IO) { load(db, k, p, day, goal) }
     }
 
@@ -150,7 +152,7 @@ fun HealthScreen(onBack: () -> Unit, tab: Int = 0) {
             }
         }
         TabRow(selectedTabIndex = kind, containerColor = MaterialTheme.colorScheme.background) {
-            listOf(R.string.tab_steps, R.string.tab_hr, R.string.tab_sleep).forEachIndexed { i, s ->
+            listOf(R.string.tab_hr, R.string.tab_sleep, R.string.tab_steps).forEachIndexed { i, s ->
                 Tab(selected = kind == i, onClick = { kind = i }, text = { Text(tr(s)) },
                     selectedContentColor = MaterialTheme.colorScheme.primary,
                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -187,6 +189,7 @@ fun HealthScreen(onBack: () -> Unit, tab: Int = 0) {
                     base = if (k == Kind.HR) 40 else 0)
             }
         }
+        if (k == Kind.STEPS) Section(null) { GoalRow(address, connected, goal) { goal = it } }
     }
 
     if (confirm) AlertDialog(
@@ -336,7 +339,7 @@ private fun Legend(n: Night) = Column(verticalArrangement = Arrangement.spacedBy
 
 /**
  * Nella schermata dell'orologio: una riga per passi, battito e sonno con il valore di oggi.
- * Il tocco apre la sezione Salute sulla scheda corrispondente (0 passi, 1 battito, 2 sonno).
+ * Il tocco apre la sezione Salute sulla scheda corrispondente (0 battito, 1 sonno, 2 passi).
  */
 @Composable
 fun HealthSection(address: String, connected: Boolean, onOpen: (Int) -> Unit) {
@@ -345,9 +348,6 @@ fun HealthSection(address: String, connected: Boolean, onOpen: (Int) -> Unit) {
     val changes by db.changes.collectAsStateWithLifecycle()
     var values by remember { mutableStateOf(listOf<String?>(null, null, null)) }
     var goal by remember { mutableIntStateOf(AppSettings.stepGoal(ctx)) }
-    var editing by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(changes, goal) {
         values = withContext(Dispatchers.IO) {
             val today = LocalDate.now()
@@ -355,20 +355,20 @@ fun HealthSection(address: String, connected: Boolean, onOpen: (Int) -> Unit) {
             val l = db.range(today.minusDays(1).atStartOfDay(), today.plusDays(1).atStartOfDay())
             val steps = l.filter { it.start.toLocalDate() == today }
             listOf(
-                if (steps.isEmpty()) null else tr(R.string.steps_of, nf.format(steps.sumOf { it.steps }), nf.format(goal)),
                 hrDay(l, today)?.let { tr(R.string.bpm_value, it.avg) + " (${it.min}–${it.max})" },
                 night(l, today)?.let { hm(it.deep + it.light) },
+                if (steps.isEmpty()) null else tr(R.string.steps_of, nf.format(steps.sumOf { it.steps }), nf.format(goal)),
             )
         }
     }
     Section(tr(R.string.health)) {
-        // Battito, sonno, passi: l'obiettivo dei passi sta subito sotto i passi. [i] è la scheda (0 passi, 1 battito, 2 sonno)
+        // Battito, sonno, passi: l'obiettivo dei passi sta subito sotto i passi. [i] è la scheda (0 battito, 1 sonno, 2 passi)
         listOf(
-            Triple(1, R.drawable.ic_heart, Color(0xFFE0605A)),
-            Triple(2, R.drawable.ic_moon, Color(0xFF4DD0C0)),
-            Triple(0, R.drawable.ic_steps, MaterialTheme.colorScheme.primary),
+            Triple(0, R.drawable.ic_heart, Color(0xFFE0605A)),
+            Triple(1, R.drawable.ic_moon, Color(0xFF4DD0C0)),
+            Triple(2, R.drawable.ic_steps, MaterialTheme.colorScheme.primary),
         ).forEach { (i, icon, color) ->
-            val name = listOf(R.string.tab_steps, R.string.tab_hr, R.string.tab_sleep)[i]
+            val name = listOf(R.string.tab_hr, R.string.tab_sleep, R.string.tab_steps)[i]
             Row(Modifier.fillMaxWidth().clickable { onOpen(i) }.padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(androidx.compose.ui.res.painterResource(icon), null, tint = color, modifier = Modifier.size(22.dp))
@@ -381,19 +381,31 @@ fun HealthSection(address: String, connected: Boolean, onOpen: (Int) -> Unit) {
         }
         // Obiettivo dei passi: si cambia sull'orologio, quindi solo da collegato
         // Allineata al testo delle righe sopra, sotto i passi
-        Row(Modifier.fillMaxWidth().then(if (connected) Modifier.clickable { editing = true } else Modifier)
-            .padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.width(36.dp))
-            Text(tr(R.string.step_goal), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text(if (failed) tr(R.string.not_saved) else NumberFormat.getIntegerInstance().format(goal),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (connected) { Spacer(Modifier.width(8.dp)); Chevron() }
-        }
+        GoalRow(address, connected, goal, indent = 36.dp) { goal = it }
     }
 
+}
+
+/**
+ * L'obiettivo dei passi, modificabile con − e + (di 500 in 500) quando l'orologio è collegato:
+ * si salva sull'orologio e, se va a buon fine, anche nell'app.
+ */
+@Composable
+fun GoalRow(address: String, connected: Boolean, goal: Int, indent: androidx.compose.ui.unit.Dp = 0.dp, onChanged: (Int) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var editing by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val nf = NumberFormat.getIntegerInstance()
+    Row(Modifier.fillMaxWidth().then(if (connected) Modifier.clickable { editing = true } else Modifier)
+        .padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.width(indent))
+        Text(tr(R.string.step_goal), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(if (failed) tr(R.string.not_saved) else nf.format(goal), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (connected) { Spacer(Modifier.width(8.dp)); Chevron() }
+    }
     if (editing) {
         var v by remember { mutableIntStateOf(goal) }
-        val nf = NumberFormat.getIntegerInstance()
         AlertDialog(
             onDismissRequest = { editing = false },
             title = { Text(tr(R.string.step_goal)) },
@@ -409,7 +421,7 @@ fun HealthSection(address: String, connected: Boolean, onOpen: (Int) -> Unit) {
                 if (v != goal) scope.launch {
                     val ok = runCatching { WatchHub.links[address]?.ask(goalSetCommand(v)) }.getOrNull() == "1"
                     failed = !ok
-                    if (ok) { AppSettings.setStepGoal(ctx, v); goal = v }
+                    if (ok) { AppSettings.setStepGoal(ctx, v); onChanged(v) }
                 }
             }) { Text(tr(R.string.save)) } },
             dismissButton = { TextButton(onClick = { editing = false }) { Text(tr(R.string.cancel)) } },
