@@ -285,7 +285,6 @@
     <string name="hr_measure">Misura del battito</string>
     <string name="hr_off">Spenta</string>
     <string name="hr_every">Ogni %1$d minuti</string>
-    <string name="last_night">Stanotte %1$s</string>
-    <string name="health_card_sub">Passi, battito e sonno</string>
-    <string name="today_steps">Oggi %1$s passi</string>
+    <string name="steps_of">%1$s di %2$s</string>
+    <string name="no_data">Nessun dato</string>
 </resources>

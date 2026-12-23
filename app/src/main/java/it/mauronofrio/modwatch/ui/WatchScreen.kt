@@ -57,7 +57,7 @@ import java.util.Date
 
 /** Un orologio: stato e batteria, nome, collegamento attivo, dimentica. */
 @Composable
-fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotifications: () -> Unit, onAppCalls: () -> Unit, onEditor: () -> Unit, onMenu: () -> Unit, onHealth: () -> Unit) {
+fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotifications: () -> Unit, onAppCalls: () -> Unit, onEditor: () -> Unit, onMenu: () -> Unit, onHealth: (Int) -> Unit) {
     val ctx = LocalContext.current
     var watch by remember { mutableStateOf(WatchStore.get(ctx, address)) }
     val states by WatchHub.states.collectAsStateWithLifecycle()
@@ -104,7 +104,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         }
 
         // Lo storico è sul telefono: si apre anche con l'orologio scollegato
-        HealthCard(onClick = onHealth)
+        HealthSection(onOpen = onHealth)
 
         Section(tr(R.string.watch)) {
             Item(tr(R.string.name), w.name, onClick = { renaming = true }) { Chevron() }

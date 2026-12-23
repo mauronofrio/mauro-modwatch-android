@@ -59,15 +59,17 @@ class MainActivity : ComponentActivity() {
                         BackHandler { screen = address }
                         NotificationsScreen(address, calls = true, onBack = { screen = address })
                     } else if (screen.startsWith(HEALTH)) {
-                        val address = screen.removePrefix(HEALTH)
+                        // HEALTH + scheda (0-2) + ":" + indirizzo
+                        val rest = screen.removePrefix(HEALTH)
+                        val address = rest.substringAfter(':')
                         BackHandler { screen = address }
-                        HealthScreen(onBack = { screen = address })
+                        HealthScreen(onBack = { screen = address }, tab = rest.substringBefore(':').toIntOrNull() ?: 0)
                     } else if (screen.startsWith(MENU)) {
                         val address = screen.removePrefix(MENU)
                         BackHandler { screen = address }
                         MenuScreen(address, onBack = { screen = address })
                     } else WatchScreen(screen, pairing, onBack = home, onNotifications = { screen = NOTIF + screen },
-                        onAppCalls = { screen = CALLS + screen }, onEditor = { screen = EDITOR + screen }, onMenu = { screen = MENU + screen }, onHealth = { screen = HEALTH + screen })
+                        onAppCalls = { screen = CALLS + screen }, onEditor = { screen = EDITOR + screen }, onMenu = { screen = MENU + screen }, onHealth = { tab -> screen = "$HEALTH$tab:$screen" })
                 }
             } }
         }

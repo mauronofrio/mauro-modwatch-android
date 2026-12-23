@@ -102,11 +102,11 @@ private val SLEEP_COLORS = listOf(Color(0xFFE0605A), Color(0xFF4DD0C0), Color(0x
  * In ogni tab: giorno (ora per ora), mese (giorno per giorno) o anno (mese per mese), con le frecce per spostarsi.
  */
 @Composable
-fun HealthScreen(onBack: () -> Unit) {
+fun HealthScreen(onBack: () -> Unit, tab: Int = 0) {
     val ctx = LocalContext.current
     val db = remember { HealthDb.get(ctx) }
     val changes by db.changes.collectAsStateWithLifecycle()
-    var kind by rememberSaveable { mutableIntStateOf(0) }
+    var kind by rememberSaveable { mutableIntStateOf(tab) }
     var period by rememberSaveable { mutableIntStateOf(0) }
     var anchor by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val day = LocalDate.parse(anchor)
@@ -325,34 +325,44 @@ private fun Legend(n: Night) = Column(verticalArrangement = Arrangement.spacedBy
         }
 }
 
-/** Nella schermata principale: la porta per la sezione Salute, con i passi di oggi e il sonno di stanotte. */
+/**
+ * Nella schermata dell'orologio: una riga per passi, battito e sonno con il valore di oggi.
+ * Il tocco apre la sezione Salute sulla scheda corrispondente (0 passi, 1 battito, 2 sonno).
+ */
 @Composable
-fun HealthCard(onClick: () -> Unit) {
+fun HealthSection(onOpen: (Int) -> Unit) {
     val ctx = LocalContext.current
     val db = remember { HealthDb.get(ctx) }
     val changes by db.changes.collectAsStateWithLifecycle()
-    var summary by remember { mutableStateOf<String?>(null) }
+    var values by remember { mutableStateOf(listOf<String?>(null, null, null)) }
     LaunchedEffect(changes) {
-        summary = withContext(Dispatchers.IO) {
+        values = withContext(Dispatchers.IO) {
             val today = LocalDate.now()
+            val nf = NumberFormat.getIntegerInstance()
             val l = db.range(today.minusDays(1).atStartOfDay(), today.plusDays(1).atStartOfDay())
             val steps = l.filter { it.start.toLocalDate() == today }
-            listOfNotNull(
-                if (steps.isEmpty()) null else tr(R.string.today_steps, NumberFormat.getIntegerInstance().format(steps.sumOf { it.steps })),
-                night(l, today)?.let { tr(R.string.last_night, hm(it.deep + it.light)) },
-            ).joinToString(" · ").ifEmpty { null }
+            listOf(
+                if (steps.isEmpty()) null else tr(R.string.steps_of, nf.format(steps.sumOf { it.steps }), nf.format(AppSettings.stepGoal(ctx))),
+                hrDay(l, today)?.let { tr(R.string.bpm_value, it.avg) + " (${it.min}–${it.max})" },
+                night(l, today)?.let { hm(it.deep + it.light) },
+            )
         }
     }
-    androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_heart), null, tint = Color(0xFFE0605A), modifier = Modifier.size(28.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(tr(R.string.health), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text(summary ?: tr(R.string.health_card_sub), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Section(tr(R.string.health)) {
+        listOf(
+            Triple(R.drawable.ic_steps, R.string.tab_steps, MaterialTheme.colorScheme.primary),
+            Triple(R.drawable.ic_heart, R.string.tab_hr, Color(0xFFE0605A)),
+            Triple(R.drawable.ic_moon, R.string.tab_sleep, Color(0xFF4DD0C0)),
+        ).forEachIndexed { i, (icon, name, color) ->
+            Row(Modifier.fillMaxWidth().clickable { onOpen(i) }.padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(androidx.compose.ui.res.painterResource(icon), null, tint = color, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(14.dp))
+                Text(tr(name), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(values[i] ?: tr(R.string.no_data), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(8.dp))
+                Chevron()
             }
-            Chevron()
         }
     }
 }

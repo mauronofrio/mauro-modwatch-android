@@ -64,7 +64,7 @@ Lo schermo dell'orologio è piccolo: lo storico di passi, battito e sonno si leg
 
 ### Sezione Salute nell'app
 
-- Si apre da una scheda in cima alla schermata dell'orologio (scelta dell'utente: tutto dentro il dispositivo), con i passi di oggi e il sonno di stanotte. Funziona anche con l'orologio scollegato (mostra i dati salvati).
+- Si apre dalla sezione Salute in cima alla schermata dell'orologio (scelta dell'utente: tutto dentro il dispositivo): tre righe, Passi, Battito e Sonno, con l'icona e il valore di oggi; il tocco apre la scheda corrispondente. Funziona anche con l'orologio scollegato (mostra i dati salvati).
 - Tre tab: **Passi**, **Battito**, **Sonno**. In ognuno **Giorno | Mese | Anno** e le frecce ‹ › per spostarsi; la freccia avanti si ferma a oggi.
 
 | Tab | Giorno | Mese | Anno |

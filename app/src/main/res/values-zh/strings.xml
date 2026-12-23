@@ -285,7 +285,6 @@
     <string name="hr_measure">心率测量</string>
     <string name="hr_off">关闭</string>
     <string name="hr_every">每 %1$d 分钟</string>
-    <string name="last_night">昨晚 %1$s</string>
-    <string name="health_card_sub">步数、心率和睡眠</string>
-    <string name="today_steps">今天 %1$s 步</string>
+    <string name="steps_of">%1$s / %2$s</string>
+    <string name="no_data">没有数据</string>
 </resources>

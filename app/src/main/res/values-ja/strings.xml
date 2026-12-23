@@ -285,7 +285,6 @@
     <string name="hr_measure">心拍数の測定</string>
     <string name="hr_off">オフ</string>
     <string name="hr_every">%1$d分ごと</string>
-    <string name="last_night">昨夜 %1$s</string>
-    <string name="health_card_sub">歩数、心拍数、睡眠</string>
-    <string name="today_steps">今日 %1$s 歩</string>
+    <string name="steps_of">%1$s / %2$s</string>
+    <string name="no_data">データなし</string>
 </resources>

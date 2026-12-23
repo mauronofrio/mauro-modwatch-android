@@ -285,7 +285,6 @@
     <string name="hr_measure">Mesure du pouls</string>
     <string name="hr_off">Désactivée</string>
     <string name="hr_every">Toutes les %1$d minutes</string>
-    <string name="last_night">Cette nuit %1$s</string>
-    <string name="health_card_sub">Pas, pouls et sommeil</string>
-    <string name="today_steps">Aujourd\'hui %1$s pas</string>
+    <string name="steps_of">%1$s sur %2$s</string>
+    <string name="no_data">Aucune donnée</string>
 </resources>

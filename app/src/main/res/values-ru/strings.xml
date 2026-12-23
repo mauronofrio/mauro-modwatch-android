@@ -285,7 +285,6 @@
     <string name="hr_measure">Измерение пульса</string>
     <string name="hr_off">Выключено</string>
     <string name="hr_every">Каждые %1$d мин</string>
-    <string name="last_night">Прошлой ночью %1$s</string>
-    <string name="health_card_sub">Шаги, пульс и сон</string>
-    <string name="today_steps">Сегодня %1$s шагов</string>
+    <string name="steps_of">%1$s из %2$s</string>
+    <string name="no_data">Нет данных</string>
 </resources>
