@@ -4,6 +4,7 @@ import it.mauronofrio.modwatch.link.EmojiText
 import android.content.ComponentName
 import android.content.Context
 import android.media.AudioManager
+import android.view.KeyEvent
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -86,6 +87,21 @@ object MusicMonitor {
     /** Un comando dall'orologio. */
     fun command(ctx: Context, cmd: String) = main.post {
         val t = controller?.transportControls
+        // Nessun lettore attivo: il tasto multimediale va all'ultimo usato, che Android riavvia (come le cuffie)
+        if (t == null) {
+            val key = when (cmd) {
+                "play", "playpause" -> KeyEvent.KEYCODE_MEDIA_PLAY
+                "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
+                "previous" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                else -> null
+            }
+            if (key != null) {
+                val am = ctx.getSystemService(AudioManager::class.java)
+                am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+                am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+                return@post
+            }
+        }
         when (cmd) {
             "play" -> t?.play()
             "pause" -> t?.pause()
