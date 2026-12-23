@@ -5,11 +5,11 @@ L'app per il telefono di [mauro-modwatch](https://github.com/mauronofrio/mauro-m
 ## Cosa fa
 
 - **Orologi:** fino a 2 collegati insieme, abbinati con il codice, ricollegati appena sono a portata (Companion Device Manager); nome, collegamento attivo, dimentica.
-- **Notifiche** per orologio, app per app (di serie le più diffuse), solo con il telefono bloccato se si vuole; nei gruppi anche chi scrive; eliminate sull'orologio, cancellate anche sul telefono.
+- **Notifiche** per orologio, app per app (di serie le più diffuse), solo con il telefono bloccato se si vuole; nei gruppi anche chi scrive; con le **emoji** (disegnate dal telefono, mandate come piccole immagini); eliminate sull'orologio, cancellate anche sul telefono.
 - **Chiamate** telefoniche e delle app (WhatsApp, Telegram e le sue versioni, Instagram, Signal...), con Rifiuta dall'orologio.
-- **Musica** del telefono sull'orologio, con i comandi; **Trova** il telefono dall'orologio e l'orologio dall'app.
+- **Musica** del telefono sull'orologio, con i comandi (play senza lettore aperto fa ripartire l'ultimo usato); **Trova** il telefono dall'orologio e l'orologio dall'app.
 - **Meteo** da Open-Meteo: posizione del telefono o città scelta.
-- **Mauro ModWatch sull'orologio:** installazione e aggiornamenti dalle versioni pubblicate su GitHub; avvio, avvio automatico, riavvio; **quadranti e lingua** con l'editor di ModWatch dentro l'app.
+- **Mauro ModWatch sull'orologio:** installazione e aggiornamenti dalle versioni pubblicate su GitHub; avvio, avvio automatico, riavvio; **lingua**; **carattere** (quelli pubblicati, o un TTF/OTF o pacchetto .bin dal telefono, che resta solo lì); **quadranti** con l'editor di ModWatch dentro l'app (scegliere, mandare, eliminare); **pagine e app**: ordine, e cosa sta a tutto schermo o nella lista.
 - Avviso di batteria scarica, ora sincronizzata, tema chiaro e scuro.
 
 ## Requisiti
@@ -20,7 +20,15 @@ Android 12 o successivo. Per compilare: Android Studio (o l'SDK Android) e Java 
 ./gradlew :core:test :app:installDebug
 ```
 
-`:core` è Kotlin puro (collegamento, messaggi, logica) con i suoi test; `:app` è l'app Android. Il progetto è in [docs/design.md](docs/design.md).
+`:core` è Kotlin puro (collegamento, messaggi, logica) con i suoi test; `:app` è l'app Android. Il progetto è in [docs/design.md](docs/design.md); le scelte fatte e scartate, per l'app e per l'orologio, in [mauro-modwatch/docs/decisioni.md](https://github.com/mauronofrio/mauro-modwatch/blob/main/docs/decisioni.md).
+
+Per lo sviluppo, da adb (il ricevitore chiede il permesso DUMP, che le app non hanno):
+
+```
+adb shell am broadcast -a it.mauronofrio.modwatch.PAUSE  -p it.mauronofrio.modwatch    libera l'orologio per il PC
+adb shell am broadcast -a it.mauronofrio.modwatch.RESUME -p it.mauronofrio.modwatch
+adb shell am broadcast -a it.mauronofrio.modwatch.TEST_NOTIFY -p it.mauronofrio.modwatch --es title "Prova 😀" --es body "..."
+```
 
 ## Versioni pubblicate
 
