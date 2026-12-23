@@ -2,6 +2,17 @@
 
 L'app per il telefono di [mauro-modwatch](https://github.com/mauronofrio/mauro-modwatch), il software per Bangle.js 2. Essenziale e fatta solo per questo orologio.
 
+## Schermate
+
+Schermata principale, orologio con la sezione Salute, passi del giorno e obiettivo dei passi (app in inglese):
+
+<p>
+<img src="docs/img/home.png" width="216" alt="Schermata principale">
+<img src="docs/img/watch.png" width="216" alt="Schermata dell'orologio">
+<img src="docs/img/health.png" width="216" alt="Salute: passi">
+<img src="docs/img/goal.png" width="216" alt="Obiettivo dei passi">
+</p>
+
 ## Cosa fa
 
 - **Orologi:** fino a 2 collegati insieme, abbinati con il codice, ricollegati appena sono a portata (Companion Device Manager); nome, collegamento attivo, dimentica.
