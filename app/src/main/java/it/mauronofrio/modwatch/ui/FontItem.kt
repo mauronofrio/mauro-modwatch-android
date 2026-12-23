@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -33,7 +35,6 @@ import it.mauronofrio.modwatch.update.WatchJobs
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
-private const val DEFAULT = "Di serie"
 
 /** Una scelta dell'elenco: di serie, pubblicato o caricato dall'utente. */
 private class Choice(val id: String, val name: String, val official: FontFile? = null, val user: UserFonts.Font? = null)
@@ -56,9 +57,9 @@ fun FontItem(address: String) {
     LaunchedEffect(Unit) {
         official = runCatching { FontSetter.fonts() }.getOrDefault(emptyList())
         current = runCatching { WatchHub.links[address]?.let { FontSetter.current(it) } }.getOrNull()
-        if (current == null) status = "Impossibile leggere il carattere dell'orologio"
+        if (current == null) status = tr(R.string.font_read_failed)
     }
-    val choices = listOf(Choice("", DEFAULT)) + official.map { Choice(it.id, it.name, official = it) } +
+    val choices = listOf(Choice("", tr(R.string.font_default))) + official.map { Choice(it.id, it.name, official = it) } +
         user.map { Choice(it.id, it.name, user = it) }
 
     // La scrittura continua anche uscendo dalla schermata (WatchJobs); qui se ne mostra lo stato
@@ -76,9 +77,9 @@ fun FontItem(address: String) {
     fun apply(c: Choice) {
         val link = WatchHub.links[address] ?: return
         val app = ctx.applicationContext
-        WatchJobs.run(address, "font", "Scrivo ${c.name} sull'orologio…", { "Non riuscito: avvicina l'orologio e riprova" }) { progress ->
+        WatchJobs.run(address, "font", tr(R.string.writing_font, c.name), { tr(R.string.failed_move_closer) }) { progress ->
             val pack = c.official?.let { FontSetter.download(app, it) } ?: c.user?.file?.readBytes()
-            FontSetter.set(link, pack) { p -> progress(p, "Scrivo ${c.name} sull'orologio… ${(p * 100).toInt()}%") }
+            FontSetter.set(link, pack) { p -> progress(p, tr(R.string.writing_font_pct, c.name, (p * 100).toInt())) }
             ""
         }
     }
@@ -86,20 +87,20 @@ fun FontItem(address: String) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            status = "Preparo il font…"
+            status = tr(R.string.preparing_font)
             runCatching { UserFonts.add(ctx, uri) }
                 .onSuccess { f -> user = UserFonts.list(ctx); apply(Choice(f.id, f.name, user = f)) }
-                .onFailure { status = "Font non valido: scegli un file TTF, OTF o .bin" }
+                .onFailure { status = tr(R.string.font_invalid) }
         }
     }
 
     val name = choices.firstOrNull { it.id == current }?.name ?: current
-    Item("Carattere", status ?: name ?: "Leggo il carattere dell'orologio…",
+    Item(tr(R.string.font), status ?: name ?: tr(R.string.font_reading),
         onClick = if (current != null && !busy) ({ choosing = true }) else null) { if (current != null && !busy) Chevron() }
 
     if (choosing) AlertDialog(
         onDismissRequest = { choosing = false },
-        title = { Text("Carattere dell'orologio") },
+        title = { Text(tr(R.string.font_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 choices.forEach { c ->
@@ -109,24 +110,24 @@ fun FontItem(address: String) {
                     }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = c.id == current, onClick = null)
                         Text(c.name, modifier = Modifier.padding(start = 12.dp).weight(1f))
-                        if (c.user != null && c.id != current) TextButton(onClick = { choosing = false; removing = c.user }) { Text("Togli") }
+                        if (c.user != null && c.id != current) TextButton(onClick = { choosing = false; removing = c.user }) { Text(tr(R.string.remove)) }
                     }
                 }
-                Text("Carica un font dal telefono…", color = MaterialTheme.colorScheme.primary,
+                Text(tr(R.string.font_load), color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxWidth().clickable { choosing = false; pick.launch(arrayOf("*/*")) }.padding(vertical = 12.dp))
-                Text("TTF, OTF o pacchetto .bin: resta solo su questo telefono.", style = MaterialTheme.typography.bodySmall)
+                Text(tr(R.string.font_load_hint), style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = { choosing = false }) { Text("Chiudi") } }
+        confirmButton = { TextButton(onClick = { choosing = false }) { Text(tr(R.string.close)) } }
     )
 
     removing?.let { f ->
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text("Togliere ${f.name}?") },
-            text = { Text("Il font si toglie dall'elenco di questo telefono. Per riaverlo va caricato di nuovo.") },
-            confirmButton = { TextButton(onClick = { UserFonts.remove(ctx, f); user = UserFonts.list(ctx); removing = null }) { Text("Togli") } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Annulla") } }
+            title = { Text(tr(R.string.font_remove_q, f.name)) },
+            text = { Text(tr(R.string.font_remove_text)) },
+            confirmButton = { TextButton(onClick = { UserFonts.remove(ctx, f); user = UserFonts.list(ctx); removing = null }) { Text(tr(R.string.remove)) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(tr(R.string.cancel)) } }
         )
     }
 }

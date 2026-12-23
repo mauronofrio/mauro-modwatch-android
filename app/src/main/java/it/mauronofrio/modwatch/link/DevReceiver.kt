@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.link
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -20,7 +22,7 @@ class DevReceiver : BroadcastReceiver() {
             ACTION_RESUME -> AppSettings.setPaused(ctx, false)
             ACTION_TEST_NOTIFY -> {
                 val cmds = EmojiText.commands(linkedMapOf("t" to "notify", "id" to 999_999, "src" to "Mauro ModWatch",
-                    "title" to (intent.getStringExtra("title") ?: "Prova"), "body" to (intent.getStringExtra("body") ?: "")))
+                    "title" to (intent.getStringExtra("title") ?: tr(R.string.test_title)), "body" to (intent.getStringExtra("body") ?: "")))
                 cmds.forEach { WatchHub.send(it) }
                 return
             }

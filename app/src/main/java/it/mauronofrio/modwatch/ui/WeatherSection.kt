@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,7 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.mauronofrio.modwatch.AppSettings
-import it.mauronofrio.modwatch.core.skyText
+import it.mauronofrio.modwatch.skyName
 import it.mauronofrio.modwatch.weather.WeatherService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -50,38 +52,38 @@ fun WeatherSection() {
 
     fun refresh() = scope.launch {
         busy = true; error = null
-        runCatching { WeatherService.update(ctx) }.onFailure { error = "Aggiornamento non riuscito: c'è internet?" }
+        runCatching { WeatherService.update(ctx) }.onFailure { error = tr(R.string.weather_update_failed) }
         busy = false
     }
     fun useLocation() = scope.launch {
         busy = true; error = null
         val p = WeatherService.locate(ctx)
-        if (p == null) error = "Posizione non disponibile: è attiva la localizzazione?"
+        if (p == null) error = tr(R.string.location_unavailable)
         else { AppSettings.setWeatherPlace(ctx, p.name, p.lat, p.lon, true); place = AppSettings.weatherPlace(ctx); refresh() }
         busy = false
     }
     val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) useLocation() else error = "Senza il permesso per la posizione, scegli una città."
+        if (ok) useLocation() else error = tr(R.string.location_permission)
     }
     // Posizione del telefono: si aggiorna ogni volta che si apre questa schermata
     LaunchedEffect(Unit) { if (on && place?.fromLocation == true) useLocation() else if (on && last == null && place != null) refresh() }
 
-    Section("Meteo") {
-        Item("Meteo sull'orologio", if (on) "Tempo di adesso e prossimi giorni, ogni 30 minuti" else "Spento") {
+    Section(tr(R.string.weather)) {
+        Item(tr(R.string.weather_on_watch), if (on) tr(R.string.weather_on_watch_on) else tr(R.string.off_m)) {
             Switch(on, { on = it; AppSettings.setWeather(ctx, it); if (it) refresh() })
         }
         if (on) {
-            Item("Luogo", place?.let { (it.name ?: "Posizione") + if (it.fromLocation) " · posizione del telefono" else "" } ?: "Da scegliere",
+            Item(tr(R.string.place), place?.let { (it.name ?: tr(R.string.location)) + if (it.fromLocation) tr(R.string.phone_location_suffix) else "" } ?: tr(R.string.to_choose),
                 onClick = { choosing = true }) { Chevron() }
             Item(
-                "Ultimo aggiornamento",
+                tr(R.string.last_update),
                 when {
-                    busy -> "Aggiorno…"
+                    busy -> tr(R.string.updating)
                     error != null -> error
-                    last != null -> last!!.let { "${it.weather.temp.roundToInt()}° · ${skyText(it.weather.code)} · alle " +
+                    last != null -> last!!.let { tr(R.string.weather_line_prefix, it.weather.temp.roundToInt(), skyName(it.weather.code)) +
                         DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it.at)) }
-                    place == null -> "Scegli prima il luogo"
-                    else -> "Tocca per aggiornare"
+                    place == null -> tr(R.string.choose_place_first)
+                    else -> tr(R.string.tap_to_update)
                 },
                 onClick = if (place != null && !busy) ({ refresh() }) else null
             )
@@ -98,15 +100,15 @@ fun WeatherSection() {
         }
         AlertDialog(
             onDismissRequest = { choosing = false },
-            title = { Text("Luogo del meteo") },
+            title = { Text(tr(R.string.weather_place)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = {
                         choosing = false
                         if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) useLocation()
                         else locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Usa la posizione del telefono") }
-                    OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Cerca una città") }, modifier = Modifier.fillMaxWidth())
+                    }, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.use_phone_location)) }
+                    OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text(tr(R.string.search_city)) }, modifier = Modifier.fillMaxWidth())
                     results.forEach { p ->
                         Column(Modifier.fillMaxWidth().clickable {
                             AppSettings.setWeatherPlace(ctx, p.name, p.lat, p.lon, false)
@@ -118,7 +120,7 @@ fun WeatherSection() {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { choosing = false }) { Text("Chiudi") } }
+            confirmButton = { TextButton(onClick = { choosing = false }) { Text(tr(R.string.close)) } }
         )
     }
 }

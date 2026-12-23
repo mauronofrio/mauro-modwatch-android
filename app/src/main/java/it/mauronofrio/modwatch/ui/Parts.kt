@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -76,10 +78,10 @@ fun BatteryIcon(level: Int, charging: Boolean, height: Dp = 14.dp) {
 /** Punto colorato e testo dello stato di un orologio. */
 @Composable
 fun statusOf(s: WatchState?, enabled: Boolean): Pair<String, Color> = when {
-    !enabled -> "Collegamento disattivato" to MaterialTheme.colorScheme.outline
-    s?.connection == Connection.CONNECTED -> "Collegato" to MaterialTheme.colorScheme.primary
-    s?.connection == Connection.CONNECTING -> "Collegamento in corso" to MaterialTheme.colorScheme.secondary
-    else -> "In attesa dell'orologio" to MaterialTheme.colorScheme.outline
+    !enabled -> tr(R.string.link_off) to MaterialTheme.colorScheme.outline
+    s?.connection == Connection.CONNECTED -> tr(R.string.connected) to MaterialTheme.colorScheme.primary
+    s?.connection == Connection.CONNECTING -> tr(R.string.connecting) to MaterialTheme.colorScheme.secondary
+    else -> tr(R.string.waiting_watch) to MaterialTheme.colorScheme.outline
 }
 
 @Composable
@@ -91,7 +93,7 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, action: @Composable () -
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             // 36 dp, l'altezza del titolo: un pulsante più alto lascerebbe spazio vuoto sotto il nome
-            IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) { Icon(painterResource(it.mauronofrio.modwatch.R.drawable.ic_back), "Indietro") }
+            IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) { Icon(painterResource(it.mauronofrio.modwatch.R.drawable.ic_back), tr(R.string.back)) }
             Spacer(Modifier.width(4.dp))
         }
         Text(title, fontSize = if (onBack == null) 30.sp else 24.sp, fontWeight = FontWeight.Bold,

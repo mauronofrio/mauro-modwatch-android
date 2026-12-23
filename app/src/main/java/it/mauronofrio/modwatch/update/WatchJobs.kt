@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.update
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.util.Log
 import it.mauronofrio.modwatch.core.crc32
 import it.mauronofrio.modwatch.core.crcQuery
@@ -58,11 +60,11 @@ suspend fun writeWatchFile(link: WatchLink, name: String, data: ByteArray, binar
     cmds.forEachIndexed { i, c ->
         link.sendInstall(c)
         if (i % 8 == 7) {
-            link.ask("1", 30_000) ?: error("L'orologio non risponde")
+            link.ask("1", 30_000) ?: error(tr(R.string.no_response))
             progress(minOf(data.size, (i + 1) * 768))
         }
     }
     val crc = link.ask(crcQuery(name), 30_000)?.toLongOrNull()?.let { it and 0xFFFFFFFFL }
-    check(crc == crc32(data)) { "$name: scrittura non riuscita, riprova vicino all'orologio" }
+    check(crc == crc32(data)) { tr(R.string.write_failed_x, name) }
     progress(data.size)
 }

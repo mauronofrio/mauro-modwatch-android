@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.update
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.content.Context
 import it.mauronofrio.modwatch.core.LanguageTable
 import it.mauronofrio.modwatch.link.WatchLink
@@ -10,8 +12,8 @@ object LanguageSetter {
     /** La tabella della versione pubblicata (scarica l'editor se serve). */
     suspend fun table(ctx: Context): LanguageTable {
         Updater.refresh()
-        val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error("Impossibile controllare su GitHub: c'è internet?")
-        val dir = Updater.editor(ctx, a) ?: error("Questa versione di Mauro ModWatch non ha le lingue per l'app.")
+        val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error(tr(R.string.no_internet_github))
+        val dir = Updater.editor(ctx, a) ?: error(tr(R.string.no_languages))
         return LanguageTable(File(dir, "lang.js").readText())
     }
 

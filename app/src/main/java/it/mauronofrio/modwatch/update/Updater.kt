@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.update
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import it.mauronofrio.modwatch.core.Release
 import it.mauronofrio.modwatch.core.parseManifest
 import kotlinx.coroutines.Dispatchers
@@ -43,8 +45,8 @@ object Updater {
         val urls = (0 until assets.length()).associate { i ->
             assets.getJSONObject(i).let { it.getString("name") to it.getString("browser_download_url") }
         }
-        val manifest = urls["modwatch-release.json"] ?: error("La versione pubblicata non ha il file modwatch-release.json")
-        val release = parseManifest(String(get(manifest, 1_000_000))) ?: error("modwatch-release.json non valido")
+        val manifest = urls["modwatch-release.json"] ?: error(tr(R.string.no_manifest))
+        val release = parseManifest(String(get(manifest, 1_000_000))) ?: error(tr(R.string.manifest_invalid))
         Available(release, urls)
     }
 
@@ -52,10 +54,10 @@ object Updater {
     suspend fun download(a: Available, progress: (Float) -> Unit): Map<String, ByteArray> = withContext(Dispatchers.IO) {
         val out = LinkedHashMap<String, ByteArray>()
         a.release.files.forEachIndexed { i, f ->
-            val url = a.urls[f.name] ?: error("Manca il file ${f.name}")
+            val url = a.urls[f.name] ?: error(tr(R.string.missing_file, f.name))
             val data = get(url, f.size)
             val sha = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
-            check(data.size == f.size && sha == f.sha256) { "${f.name}: file scaricato diverso da quello pubblicato" }
+            check(data.size == f.size && sha == f.sha256) { tr(R.string.file_differs, f.name) }
             out[f.name] = data
             progress((i + 1f) / a.release.files.size)
         }
@@ -73,8 +75,8 @@ object Updater {
         if (files.all { java.io.File(dir, it.name).let { f -> f.length() == it.size.toLong() && sha256(f.readBytes()) == it.sha256 } }) return@withContext dir
         dir.mkdirs()
         for (f in files) {
-            val data = get(a.urls[f.asset] ?: error("Manca il file ${f.asset}"), f.size)
-            check(data.size == f.size && sha256(data) == f.sha256) { "${f.name}: file scaricato diverso da quello pubblicato" }
+            val data = get(a.urls[f.asset] ?: error(tr(R.string.missing_file, f.asset)), f.size)
+            check(data.size == f.size && sha256(data) == f.sha256) { tr(R.string.file_differs, f.name) }
             java.io.File(dir, f.name).writeBytes(data)
         }
         dir
@@ -84,9 +86,9 @@ object Updater {
     suspend fun font(ctx: android.content.Context, a: Available, f: it.mauronofrio.modwatch.core.FontFile): ByteArray = withContext(Dispatchers.IO) {
         val file = java.io.File(ctx.filesDir, "fonts/${f.sha256}.bin")
         if (file.length() == f.size.toLong()) file.readBytes().let { if (sha256(it) == f.sha256) return@withContext it }
-        val data = get(a.urls[f.asset] ?: error("Manca il file ${f.asset}"), f.size)
+        val data = get(a.urls[f.asset] ?: error(tr(R.string.missing_file, f.asset)), f.size)
         val sha = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
-        check(data.size == f.size && sha == f.sha256) { "${f.name}: file scaricato diverso da quello pubblicato" }
+        check(data.size == f.size && sha == f.sha256) { tr(R.string.file_differs, f.name) }
         file.parentFile?.mkdirs()
         file.writeBytes(data)
         data
@@ -102,7 +104,7 @@ object Updater {
         c.setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream")
         c.instanceFollowRedirects = true
         try {
-            check(c.responseCode == 200) { "GitHub ha risposto ${c.responseCode}" }
+            check(c.responseCode == 200) { tr(R.string.github_replied, c.responseCode) }
             return c.inputStream.use { s ->
                 val out = java.io.ByteArrayOutputStream()
                 val buf = ByteArray(64 * 1024)
@@ -110,7 +112,7 @@ object Updater {
                     val n = s.read(buf)
                     if (n < 0) break
                     out.write(buf, 0, n)
-                    check(out.size() <= max) { "File più grande del previsto" }
+                    check(out.size() <= max) { tr(R.string.file_too_big_expected) }
                 }
                 out.toByteArray()
             }

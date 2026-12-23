@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -91,7 +93,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
             Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 StatusDot(dot)
                 Spacer(Modifier.size(8.dp))
-                Text(label + if (on && s?.charging == true) " · in carica" else "", style = MaterialTheme.typography.titleMedium,
+                Text(label + if (on && s?.charging == true) tr(R.string.charging_suffix) else "", style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f))
                 if (on) s?.battery?.let { level ->
                     BatteryIcon(level, s.charging, 14.dp)
@@ -101,9 +103,9 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
             }
         }
 
-        Section("Orologio") {
-            Item("Nome", w.name, onClick = { renaming = true }) { Chevron() }
-            Item("Collegamento attivo", if (w.enabled) "Si collega appena è a portata" else "Resta in elenco ma non si collega") {
+        Section(tr(R.string.watch)) {
+            Item(tr(R.string.name), w.name, onClick = { renaming = true }) { Chevron() }
+            Item(tr(R.string.link_active), if (w.enabled) tr(R.string.link_active_on) else tr(R.string.link_active_off)) {
                 Switch(checked = w.enabled, onCheckedChange = { v ->
                     WatchStore.update(ctx) { Watches.setEnabled(it, address, v) }
                     watch = WatchStore.get(ctx, address)
@@ -116,18 +118,18 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
 
         // Senza ModWatch sull'orologio le funzioni non servono: sbiadite e bloccate, si installa dal pulsante sopra
         val locked = on && s?.versionKnown == true && s.modwatch == null
-        if (locked) Text("Installa Mauro ModWatch per usare queste funzioni.", style = MaterialTheme.typography.bodyMedium,
+        if (locked) Text(tr(R.string.install_to_use), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         Box {
         Column(Modifier.alpha(if (locked) 0.38f else 1f)) {
-        Section("Funzioni") {
+        Section(tr(R.string.features)) {
             val callsOk = CallMonitor.hasPermissions(ctx) || !w.calls
             Item(
-                "Chiamate telefoniche",
+                tr(R.string.phone_calls),
                 when {
-                    !w.calls -> "Spente"
-                    !callsOk -> "Tocca per concedere il permesso Telefono"
-                    else -> "Squillano sull'orologio, Rifiuta funziona"
+                    !w.calls -> tr(R.string.off_f)
+                    !callsOk -> tr(R.string.tap_phone_permission)
+                    else -> tr(R.string.calls_on)
                 },
                 onClick = if (!callsOk) ({ phonePermission.launch(CallMonitor.PERMISSIONS) }) else null
             ) {
@@ -138,30 +140,30 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                 })
             }
             Item(
-                "Chiamate delle app",
+                tr(R.string.app_calls),
                 when {
-                    !NotifListener.hasAccess(ctx) -> "Accesso alle notifiche da concedere"
-                    !w.appCalls -> "Spente"
-                    else -> "WhatsApp, Telegram, Instagram e le altre: scegli quali"
+                    !NotifListener.hasAccess(ctx) -> tr(R.string.notif_access_needed)
+                    !w.appCalls -> tr(R.string.off_f)
+                    else -> tr(R.string.app_calls_on)
                 },
                 onClick = onAppCalls
             ) { Chevron() }
-            if (on) Item("Quadranti", "Scegli, manda ed elimina i quadranti", onClick = onEditor) { Chevron() }
-            if (on) Item("Pagine e app", "Ordine, e cosa sta a tutto schermo o nella lista", onClick = onMenu) { Chevron() }
+            if (on) Item(tr(R.string.faces), tr(R.string.faces_sub), onClick = onEditor) { Chevron() }
+            if (on) Item(tr(R.string.pages_apps), tr(R.string.pages_apps_sub), onClick = onMenu) { Chevron() }
             // Il Bangle.js 2 non ha altoparlante: per farsi trovare vibra e accende lo schermo
-            if (on) Item(if (ringing) "Ferma la ricerca" else "Trova l'orologio",
-                if (ringing) "Sta vibrando: tocca per fermarlo" else "Vibra e accende lo schermo finché non lo fermi",
+            if (on) Item(if (ringing) tr(R.string.stop_search) else tr(R.string.find_watch),
+                if (ringing) tr(R.string.vibrating) else tr(R.string.find_watch_sub),
                 onClick = {
                     ringing = !ringing
                     WatchHub.sendTo(address, gb(linkedMapOf("t" to "find", "n" to ringing)))
                 }) { Chevron() }
-            if ((w.calls || w.appCalls) && on) Item("Chiamata di prova", "Squilla sull'orologio: prova Rifiuta", onClick = { CallMonitor.test(ctx, address) }) { Chevron() }
+            if ((w.calls || w.appCalls) && on) Item(tr(R.string.test_call), tr(R.string.test_call_sub), onClick = { CallMonitor.test(ctx, address) }) { Chevron() }
             Item(
-                "Notifiche",
+                tr(R.string.notifications),
                 when {
-                    !NotifListener.hasAccess(ctx) -> "Accesso da concedere"
-                    !w.notifications -> "Spente"
-                    else -> "Attive · scegli da quali app"
+                    !NotifListener.hasAccess(ctx) -> tr(R.string.access_needed)
+                    !w.notifications -> tr(R.string.off_f)
+                    else -> tr(R.string.notifs_on)
                 },
                 onClick = onNotifications
             ) { Chevron() }
@@ -171,18 +173,18 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         if (locked) Box(Modifier.matchParentSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {})
         }
 
-        if (on) Section("Dettagli") {
-            s?.firmware?.let { Item("Firmware del Bangle") { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        if (on) Section(tr(R.string.details)) {
+            s?.firmware?.let { Item(tr(R.string.bangle_firmware)) { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             s?.timeSynced?.let {
-                Item("Ora sincronizzata") {
-                    Text("alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Item(tr(R.string.time_synced)) {
+                    Text(tr(R.string.at_prefix) + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Item("Indirizzo") { Text(address, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Item(tr(R.string.address)) { Text(address, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
 
         Section(null) {
-            Item("Dimentica orologio", "L'app non si collegherà più a questo orologio",
+            Item(tr(R.string.forget_watch), tr(R.string.forget_watch_sub),
                 onClick = { forgetting = true }, titleColor = MaterialTheme.colorScheme.error)
         }
     }
@@ -191,45 +193,45 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
         var text by remember { mutableStateOf(w.name) }
         AlertDialog(
             onDismissRequest = { renaming = false },
-            title = { Text("Nome dell'orologio") },
+            title = { Text(tr(R.string.watch_name)) },
             text = { OutlinedTextField(text, { text = it.take(24) }, singleLine = true, placeholder = { Text(Watches.defaultName(address)) }) },
             confirmButton = {
                 TextButton(onClick = {
                     WatchStore.update(ctx) { Watches.rename(it, address, text) }
                     watch = WatchStore.get(ctx, address)
                     renaming = false
-                }) { Text("Salva") }
+                }) { Text(tr(R.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { renaming = false }) { Text("Annulla") } }
+            dismissButton = { TextButton(onClick = { renaming = false }) { Text(tr(R.string.cancel)) } }
         )
     }
 
     if (forgetting && w != null) AlertDialog(
         onDismissRequest = { forgetting = false },
-        title = { Text("Dimenticare ${w.name}?") },
-        text = { Text("L'app smetterà di collegarsi a questo orologio. Potrai aggiungerlo di nuovo quando vuoi.") },
+        title = { Text(tr(R.string.forget_q, w.name)) },
+        text = { Text(tr(R.string.forget_text)) },
         confirmButton = {
             TextButton(onClick = {
                 forgetting = false
                 pairing.forget(address)
                 watch = null
                 forgotten = true
-            }) { Text("Dimentica", color = MaterialTheme.colorScheme.error) }
+            }) { Text(tr(R.string.forget), color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = { forgetting = false }) { Text("Annulla") } }
+        dismissButton = { TextButton(onClick = { forgetting = false }) { Text(tr(R.string.cancel)) } }
     )
 
     // Dopo aver dimenticato: l'abbinamento di Android resta, un'app non può toglierlo da sola
     if (forgotten) AlertDialog(
         onDismissRequest = onBack,
-        title = { Text("Orologio dimenticato") },
+        title = { Text(tr(R.string.forgotten)) },
         text = {
-            Text("Resta abbinato al telefono nelle impostazioni Bluetooth di Android. " +
-                "Se non lo usi più, puoi toglierlo anche da lì.")
+            Text(tr(R.string.forgotten_text1) +
+                tr(R.string.forgotten_text2))
         },
         confirmButton = {
             TextButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); onBack() }) { Text("Apri Bluetooth") }
         },
-        dismissButton = { TextButton(onClick = onBack) { Text("Fatto") } }
+        dismissButton = { TextButton(onClick = onBack) { Text(tr(R.string.done)) } }
     )
 }

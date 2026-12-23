@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,11 +45,11 @@ import kotlinx.coroutines.launch
 fun MenuScreen(address: String, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var entries by remember { mutableStateOf<List<MenuEntry>?>(null) }
-    var status by remember { mutableStateOf<String?>("Leggo il menu dell'orologio…") }
+    var status by remember { mutableStateOf<String?>(tr(R.string.menu_reading)) }
     LaunchedEffect(Unit) {
         val m = runCatching { parseMenu(WatchHub.links[address]?.ask(MENU_QUERY)) }.getOrNull()
         entries = m
-        status = if (m == null) "Serve l'orologio collegato, con Mauro ModWatch aggiornato." else null
+        status = if (m == null) tr(R.string.menu_needs_watch) else null
     }
 
     fun save(new: List<MenuEntry>) {
@@ -57,26 +59,26 @@ fun MenuScreen(address: String, onBack: () -> Unit) {
         entries = ordered
         scope.launch {
             val ok = runCatching { WatchHub.links[address]?.ask(menuSetCommand(ordered)) }.getOrNull() != null
-            if (!ok) { entries = old; status = "Non salvato: avvicina l'orologio e riprova" } else status = null
+            if (!ok) { entries = old; status = tr(R.string.not_saved) } else status = null
         }
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
         .padding(start = 12.dp, end = 12.dp, top = 6.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TopBar("Pagine e app", onBack = onBack)
+        TopBar(tr(R.string.pages_apps), onBack = onBack)
         status?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp)) }
         val all = entries ?: return@Column
         for (page in listOf(true, false)) {
             val group = all.filter { it.page == page }
-            Section(if (page) "A tutto schermo, scorrendo dal quadrante" else "Nella lista App") {
-                if (group.isEmpty()) Item(if (page) "Nessuna: dal quadrante si va subito alla lista" else "Vuota: la pagina App non compare")
+            Section(if (page) tr(R.string.menu_fullscreen) else tr(R.string.menu_list)) {
+                if (group.isEmpty()) Item(if (page) tr(R.string.menu_fullscreen_empty) else tr(R.string.menu_list_empty))
                 group.forEachIndexed { i, e ->
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(e.name, style = MaterialTheme.typography.bodyLarge)
-                            if (!e.on) Text("Spenta nelle impostazioni dell'orologio", style = MaterialTheme.typography.bodySmall,
+                            if (!e.on) Text(tr(R.string.menu_off_on_watch), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         fun move(d: Int) {
@@ -84,16 +86,16 @@ fun MenuScreen(address: String, onBack: () -> Unit) {
                             g[i] = g[j].also { g[j] = g[i] }
                             save(if (page) g + all.filter { !it.page } else all.filter { it.page } + g)
                         }
-                        IconButton(onClick = { move(-1) }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, "Su") }
-                        IconButton(onClick = { move(1) }, enabled = i < group.size - 1) { Icon(Icons.Filled.KeyboardArrowDown, "Giù") }
+                        IconButton(onClick = { move(-1) }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, tr(R.string.up)) }
+                        IconButton(onClick = { move(1) }, enabled = i < group.size - 1) { Icon(Icons.Filled.KeyboardArrowDown, tr(R.string.down)) }
                         TextButton(onClick = { save(all.filter { it.key != e.key } + e.copy(page = !page)) }) {
-                            Text(if (page) "In lista" else "A schermo")
+                            Text(if (page) tr(R.string.to_list) else tr(R.string.to_screen))
                         }
                     }
                 }
             }
         }
-        Text("Le Impostazioni restano sempre l'ultima pagina; la lista App viene subito prima.",
+        Text(tr(R.string.menu_footer),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 20.dp))
     }

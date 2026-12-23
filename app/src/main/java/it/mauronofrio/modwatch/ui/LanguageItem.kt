@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,13 +55,13 @@ fun LanguageItem(address: String) {
     if (job?.running == true) status = job.text
     val name = table?.languages?.firstOrNull { it.id == current }?.name
 
-    Item("Lingua", status ?: name ?: "Leggo la lingua dell'orologio…",
+    Item(tr(R.string.language), status ?: name ?: tr(R.string.language_reading),
         onClick = if (table != null && current != null && job?.running != true) ({ choosing = true }) else null) { if (table != null) Chevron() }
 
     val t = table
     if (choosing && t != null) AlertDialog(
         onDismissRequest = { choosing = false },
-        title = { Text("Lingua dell'orologio") },
+        title = { Text(tr(R.string.language_title)) },
         text = {
             Column {
                 t.languages.forEach { l ->
@@ -68,7 +70,7 @@ fun LanguageItem(address: String) {
                         if (l.id == current) return@clickable
                         val link = WatchHub.links[address] ?: return@clickable
                         // Un lavoro alla volta per orologio: due cambi di lingua insieme rovinerebbero il file
-                        WatchJobs.run(address, "language", "Cambio in ${l.name}…", { "Non riuscito: avvicina l'orologio e riprova" }) {
+                        WatchJobs.run(address, "language", tr(R.string.changing_to, l.name), { tr(R.string.failed_move_closer) }) {
                             LanguageSetter.set(link, t, l.id); ""
                         }
                     }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -78,6 +80,6 @@ fun LanguageItem(address: String) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { choosing = false }) { Text("Chiudi") } }
+        confirmButton = { TextButton(onClick = { choosing = false }) { Text(tr(R.string.close)) } }
     )
 }

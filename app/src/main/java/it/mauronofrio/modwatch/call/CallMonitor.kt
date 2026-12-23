@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.call
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import it.mauronofrio.modwatch.link.EmojiText
 import android.Manifest
 import android.annotation.SuppressLint
@@ -73,7 +75,7 @@ object CallMonitor {
     fun test(ctx: Context, address: String) {
         app = ctx.applicationContext
         testing = address
-        WatchHub.sendTo(address, gb(linkedMapOf("t" to "call", "cmd" to "incoming", "name" to "Chiamata di prova", "number" to "")))
+        WatchHub.sendTo(address, gb(linkedMapOf("t" to "call", "cmd" to "incoming", "name" to tr(R.string.test_call), "number" to "")))
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ endTest() }, 30_000)
     }
@@ -114,7 +116,7 @@ object CallMonitor {
         if (testing != null) {
             handler.removeCallbacksAndMessages(null)
             testing = null
-            handler.post { Toast.makeText(ctx.applicationContext, "Chiamata di prova rifiutata dall'orologio: funziona", Toast.LENGTH_LONG).show() }
+            handler.post { Toast.makeText(ctx.applicationContext, tr(R.string.test_call_rejected), Toast.LENGTH_LONG).show() }
             return
         }
         // Chiamata di un'app: si preme il suo pulsante "Rifiuta"

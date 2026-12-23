@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.annotation.SuppressLint
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -44,17 +46,17 @@ fun EditorScreen(address: String, onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         runCatching {
             Updater.refresh()
-            val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error("Impossibile controllare su GitHub: c'è internet?")
-            Updater.editor(ctx, a) ?: error("Questa versione di Mauro ModWatch non ha ancora l'editor nell'app.")
+            val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error(tr(R.string.no_internet_github))
+            Updater.editor(ctx, a) ?: error(tr(R.string.no_editor))
         }.onSuccess { dir = it }.onFailure { error = it.message }
     }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
-        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp)) { TopBar("Quadranti", onBack = onBack) }
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp)) { TopBar(tr(R.string.faces), onBack = onBack) }
         val d = dir
         when {
             error != null -> Text(error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(20.dp))
-            d == null -> Text("Preparo l'editor…", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
+            d == null -> Text(tr(R.string.preparing_editor), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
             else -> AndroidView(modifier = Modifier.fillMaxSize(), factory = { c ->
                 WebView(c).apply {
                     settings.javaScriptEnabled = true
@@ -96,8 +98,8 @@ private class Bridge(private val web: WebView, private val address: String) {
             val link = WatchHub.links[address]
             // Come nel browser: gli errori dell'orologio tornano come {e: messaggio}
             val wrapped = "(function(){try{return {v:($expr)}}catch(e){return {e:''+e}}})()"
-            val (json, err) = if (link == null) null to "L'orologio non è collegato."
-            else runCatching { link.ask(wrapped, 30_000) }.fold({ it to null }, { null to "L'orologio non risponde: avvicinalo e riprova." })
+            val (json, err) = if (link == null) null to tr(R.string.watch_not_connected)
+            else runCatching { link.ask(wrapped, 30_000) }.fold({ it to null }, { null to tr(R.string.no_response_closer) })
             web.evaluateJavascript("__mwReply($id, ${JSONObject.quote(json ?: "null")}, ${if (err == null) "null" else JSONObject.quote(err)})", null)
         }
     }

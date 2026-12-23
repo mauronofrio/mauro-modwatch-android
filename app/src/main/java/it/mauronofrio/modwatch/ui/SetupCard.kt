@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
@@ -44,16 +46,16 @@ fun SetupCard() {
 
     @Suppress("UNUSED_EXPRESSION") tick
     val todo = buildList {
-        if (!NotifListener.hasAccess(ctx)) add(Triple("Accesso alle notifiche", "Per notifiche, chiamate delle app e musica", "Concedi") to {
+        if (!NotifListener.hasAccess(ctx)) add(Triple(tr(R.string.notif_access), tr(R.string.setup_notif_sub), tr(R.string.grant)) to {
             ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
                 Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(ctx, NotifListener::class.java).flattenToString()))
         })
-        if (!CallMonitor.hasPermissions(ctx)) add(Triple("Permesso Telefono", "Per far squillare le chiamate sull'orologio", "Concedi") to {
+        if (!CallMonitor.hasPermissions(ctx)) add(Triple(tr(R.string.phone_permission), tr(R.string.phone_permission_sub), tr(R.string.grant)) to {
             phone.launch(CallMonitor.PERMISSIONS)
         })
         val gb = runCatching { ctx.packageManager.getPackageInfo(GADGETBRIDGE, 0) }.isSuccess
-        if (gb && !AppSettings.gadgetbridgeSeen(ctx)) add(Triple("Gadgetbridge è installato",
-            "L'orologio accetta un collegamento alla volta: in Gadgetbridge scollega il Bangle, o disinstallalo", "Apri") to {
+        if (gb && !AppSettings.gadgetbridgeSeen(ctx)) add(Triple(tr(R.string.gb_installed),
+            tr(R.string.gb_installed_sub), tr(R.string.open)) to {
             AppSettings.setGadgetbridgeSeen(ctx); tick++
             ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$GADGETBRIDGE")))
         })
@@ -62,7 +64,7 @@ fun SetupCard() {
 
     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Da completare", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+            Text(tr(R.string.to_complete), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 18.dp))
             todo.forEach { (t, action) ->
                 Row(Modifier.padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {

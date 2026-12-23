@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.update
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.content.Context
 import it.mauronofrio.modwatch.core.FontFile
 import it.mauronofrio.modwatch.core.unpackFiles
@@ -14,7 +16,7 @@ object FontSetter {
     /** I font della versione pubblicata (vuoto se non ne ha). */
     suspend fun fonts(): List<FontFile> {
         Updater.refresh()
-        val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error("Impossibile controllare su GitHub: c'è internet?")
+        val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error(tr(R.string.no_internet_github))
         return a.release.fonts
     }
 
@@ -26,7 +28,7 @@ object FontSetter {
 
     /** Il pacchetto di un font pubblicato (scaricato una volta). */
     suspend fun download(ctx: Context, font: FontFile): ByteArray {
-        val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error("Versione non trovata")
+        val a = (Updater.check.value as? Updater.Check.Found)?.available ?: error(tr(R.string.version_not_found))
         return Updater.font(ctx, a, font)
     }
 
@@ -37,10 +39,10 @@ object FontSetter {
     suspend fun set(link: WatchLink, pack: ByteArray?, progress: (Float) -> Unit) {
         val files = pack?.let { unpackFiles(it).entries.sortedBy { e -> e.key == "mwfont.json" } }.orEmpty()
         // Solo file di un font: un pacchetto preso da internet non deve poter scrivere altro sull'orologio
-        check(files.all { isFontFileName(it.key) }) { "Il pacchetto contiene file che non sono di un font" }
+        check(files.all { isFontFileName(it.key) }) { tr(R.string.pack_not_font) }
         link.installing = true
         try {
-            link.ask(ERASE, 30_000) ?: error("L'orologio non risponde")
+            link.ask(ERASE, 30_000) ?: error(tr(R.string.no_response))
             val total = files.sumOf { it.value.size }.coerceAtLeast(1)
             var done = 0
             for ((name, data) in files) {

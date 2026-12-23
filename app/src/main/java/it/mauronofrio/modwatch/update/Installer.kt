@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.update
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import it.mauronofrio.modwatch.core.crc32
 import it.mauronofrio.modwatch.core.crcQuery
 import it.mauronofrio.modwatch.core.requestStatus
@@ -20,7 +22,7 @@ object Installer {
         val progress = { p: Float, t: String -> Log.d("Installer", "$t ${(p * 100).toInt()}%"); progress0(p, t) }
         link.installing = true
         try {
-            progress(0f, "Fermo l'app sull'orologio")
+            progress(0f, tr(R.string.stopping_app))
             link.sendInstall("reset()")
             delay(1500)
             val now = System.currentTimeMillis()
@@ -39,23 +41,23 @@ object Installer {
                         link.sendInstall(cmd)
                         if (i % 8 == 7) {
                             link.ask("1", 30_000)
-                            progress((done + minOf(data.size, (i + 1) * 768)).toFloat() / total, "Scrivo $name")
+                            progress((done + minOf(data.size, (i + 1) * 768)).toFloat() / total, tr(R.string.writing_x, name))
                         }
                     }
                     val check = link.ask(crcQuery(name), 30_000)?.toLongOrNull()?.let { it and 0xFFFFFFFFL }
-                    check(check == want) { "$name: scrittura non riuscita, riprova vicino all'orologio" }
+                    check(check == want) { tr(R.string.write_failed_x, name) }
                 }
                 done += data.size
-                progress(done.toFloat() / total, "Scritto $name")
+                progress(done.toFloat() / total, tr(R.string.written_x, name))
             }
             if (changed) {
-                progress(1f, "Preparo l'avvio")
+                progress(1f, tr(R.string.preparing_start))
                 // Timer e gestori di chiusura del vecchio codice di avvio punterebbero a codice riscritto: via prima
                 link.sendInstall("E.removeAllListeners('kill');clearInterval();clearTimeout();eval(require('Storage').read('bootupdate.js'))")
                 delay(1000)
                 link.ask("1", 30_000)
             }
-            progress(1f, "Avvio Mauro ModWatch")
+            progress(1f, tr(R.string.starting_modwatch))
             link.sendInstall("load(${it.mauronofrio.modwatch.core.jsString(start)})")
             delay(3000)
         } catch (e: Throwable) {

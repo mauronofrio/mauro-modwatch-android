@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,61 +85,61 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
         Item(
             if (installed != null) "Mauro ModWatch $installed" else "Mauro ModWatch",
             when {
-                verifying -> "Verifico…"
-                installed == null && !connected -> "La versione si vede quando l'orologio è collegato"
-                update != null && installed == null -> "Non installato · ultima versione $update"
-                update != null -> "Aggiornamento disponibile: $update"
-                check is Updater.Check.Checking -> "Controllo gli aggiornamenti…"
-                check is Updater.Check.Failed -> "Impossibile controllare gli aggiornamenti: tocca per riprovare"
-                else -> "Aggiornato"
-            } + (verifiedAt?.takeIf { !verifying }?.let { " · verificato alle " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) } ?: ""),
+                verifying -> tr(R.string.verifying)
+                installed == null && !connected -> tr(R.string.version_when_connected)
+                update != null && installed == null -> tr(R.string.not_installed_latest, update)
+                update != null -> tr(R.string.update_available, update)
+                check is Updater.Check.Checking -> tr(R.string.checking_updates)
+                check is Updater.Check.Failed -> tr(R.string.updates_failed)
+                else -> tr(R.string.up_to_date)
+            } + (verifiedAt?.takeIf { !verifying }?.let { tr(R.string.verified_at_prefix) + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) } ?: ""),
             onClick = { if (!verifying) verify() }
         ) { if (verifying) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
         val a = (check as? Updater.Check.Found)?.available
         if (update != null && a != null && connected) Button(
             onClick = {
                 val link = WatchHub.links[address] ?: return@Button
-                WatchJobs.run(address, "install", "Scarico da GitHub", {
-                    "Installazione non riuscita: ${it.message ?: "errore"}. L'orologio è ripartito con la versione di prima: riprova vicino al telefono."
+                WatchJobs.run(address, "install", tr(R.string.downloading_github), {
+                    tr(R.string.install_failed, it.message ?: tr(R.string.error_generic))
                 }) { progress ->
-                    progress(0f, "Scarico da GitHub")
-                    val files = Updater.download(a) { p -> progress(p * 0.1f, "Scarico da GitHub") }
+                    progress(0f, tr(R.string.downloading_github))
+                    val files = Updater.download(a) { p -> progress(p * 0.1f, tr(R.string.downloading_github)) }
                     Installer.install(link, files, a.release.start) { p, t -> progress(0.1f + p * 0.9f, t) }
-                    "Mauro ModWatch ${a.release.version} installato."
+                    tr(R.string.installed_x, a.release.version)
                 }
             },
             modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
-        ) { Text(if (installed == null) "Installa Mauro ModWatch $update" else "Aggiorna a $update") }
+        ) { Text(if (installed == null) tr(R.string.install_x, update) else tr(R.string.update_to, update)) }
         // Lingua di ModWatch (i suoi testi; il firmware del Bangle resta com'è) e comandi dell'orologio
         if (connected && installed != null) {
             LanguageItem(address)
             FontItem(address)
-            Item("Avvia Mauro ModWatch", "Se sull'orologio c'è un'altra schermata", onClick = {
+            Item(tr(R.string.start_modwatch), tr(R.string.start_modwatch_sub), onClick = {
                 WatchHub.sendTo(address, "load(\"modwatch.app.js\")"); notice = "Mauro ModWatch avviato."
             }) { Chevron() }
-            Item("Avvio automatico", when (autostart) {
-                null -> "Leggo l'impostazione dell'orologio…"
-                true -> "Si avvia all'accensione dell'orologio"
-                false -> "All'accensione parte il quadrante del Bangle"
+            Item(tr(R.string.autostart), when (autostart) {
+                null -> tr(R.string.autostart_reading)
+                true -> tr(R.string.autostart_on)
+                false -> tr(R.string.autostart_off)
             }) {
                 Switch(autostart == true, { v ->
                     WatchHub.sendTo(address, if (v) AUTOSTART_ON else AUTOSTART_OFF); autostart = v
                 }, enabled = autostart != null)
             }
         }
-        if (connected) Item("Riavvia l'orologio", "Si ricollega da solo dopo qualche secondo", onClick = { askReboot = true }) { Chevron() }
+        if (connected) Item(tr(R.string.reboot_watch), tr(R.string.reboot_sub), onClick = { askReboot = true }) { Chevron() }
     }
 
     progress?.let { (p, text) ->
         AlertDialog(
             onDismissRequest = {},
             properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-            title = { Text("Installo Mauro ModWatch ${update ?: ""}") },
+            title = { Text(tr(R.string.installing_x, update ?: "")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
                     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Tieni l'orologio vicino al telefono.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr(R.string.keep_close), style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {}
@@ -145,10 +147,10 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
     }
     if (askReboot) AlertDialog(
         onDismissRequest = { askReboot = false },
-        title = { Text("Riavviare l'orologio?") },
-        text = { Text("Il Bangle si spegne e si riaccende; l'app si ricollega da sola dopo qualche secondo.") },
-        confirmButton = { TextButton(onClick = { askReboot = false; WatchHub.sendTo(address, "E.reboot()") }) { Text("Riavvia") } },
-        dismissButton = { TextButton(onClick = { askReboot = false }) { Text("Annulla") } }
+        title = { Text(tr(R.string.reboot_q)) },
+        text = { Text(tr(R.string.reboot_text)) },
+        confirmButton = { TextButton(onClick = { askReboot = false; WatchHub.sendTo(address, "E.reboot()") }) { Text(tr(R.string.reboot)) } },
+        dismissButton = { TextButton(onClick = { askReboot = false }) { Text(tr(R.string.cancel)) } }
     )
     notice?.let { n ->
         LaunchedEffect(n) { delay(2500); notice = null }

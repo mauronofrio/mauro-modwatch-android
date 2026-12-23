@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.ui
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
@@ -53,13 +55,13 @@ fun SettingsScreen(onBack: () -> Unit) {
             .verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        TopBar("Impostazioni", onBack = onBack)
+        TopBar(tr(R.string.settings), onBack = onBack)
 
-        Section("Notifiche") {
+        Section(tr(R.string.notifications)) {
             // Android non permette di toglierla dall'app: si apre la sua voce nelle impostazioni di sistema
             Item(
-                "Notifica fissa",
-                if (fixedHidden) "Nascosta · il collegamento continua" else "Mostrata · tocca per nasconderla",
+                tr(R.string.fixed_notif),
+                if (fixedHidden) tr(R.string.fixed_notif_hidden) else tr(R.string.fixed_notif_shown),
                 onClick = {
                     ctx.startActivity(
                         Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
@@ -68,7 +70,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     )
                 }
             ) { Chevron() }
-            Item("Avviso batteria scarica", if (lowBattery) "Una volta, quando un orologio arriva al $threshold%" else "Spento") {
+            Item(tr(R.string.battery_alert), if (lowBattery) tr(R.string.battery_alert_on, threshold) else tr(R.string.off_m)) {
                 Switch(lowBattery, { lowBattery = it; AppSettings.setLowBattery(ctx, it) })
             }
             if (lowBattery) Row(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -81,11 +83,11 @@ fun SettingsScreen(onBack: () -> Unit) {
         WeatherSection()
 
         // Tutte con il valore sotto il titolo; i link si aprono nel browser
-        Section("Informazioni") {
-            Item("Versione dell'app", version)
-            Item("Licenza", "GPL v3, oppure commerciale")
-            Item("Progetto su GitHub", "github.com/mauronofrio/mauro-modwatch-android", onClick = { open(APP_REPO) }) { Chevron() }
-            Item("Software dell'orologio", "github.com/mauronofrio/mauro-modwatch", onClick = { open(WATCH_REPO) }) { Chevron() }
+        Section(tr(R.string.about)) {
+            Item(tr(R.string.app_version), version)
+            Item(tr(R.string.license), tr(R.string.license_value))
+            Item(tr(R.string.github_project), "github.com/mauronofrio/mauro-modwatch-android", onClick = { open(APP_REPO) }) { Chevron() }
+            Item(tr(R.string.watch_software), "github.com/mauronofrio/mauro-modwatch", onClick = { open(WATCH_REPO) }) { Chevron() }
         }
     }
 }

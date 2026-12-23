@@ -11,6 +11,7 @@ L'app per il telefono di [mauro-modwatch](https://github.com/mauronofrio/mauro-m
 - **Meteo** da Open-Meteo: posizione del telefono o città scelta.
 - **Mauro ModWatch sull'orologio:** installazione e aggiornamenti dalle versioni pubblicate su GitHub; avvio, avvio automatico, riavvio; **lingua**; **carattere** (quelli pubblicati, o un TTF/OTF o pacchetto .bin dal telefono, che resta solo lì); **quadranti** con l'editor di ModWatch dentro l'app (scegliere, mandare, eliminare); **pagine e app**: ordine, e cosa sta a tutto schermo o nella lista.
 - Avviso di batteria scarica, ora sincronizzata, tema chiaro e scuro.
+- **Lingue:** inglese, italiano, spagnolo, francese, tedesco, portoghese, russo, cinese e giapponese; segue la lingua di Android, o quella scelta per l'app in Impostazioni → App → Mauro ModWatch → Lingua. I testi sono in `app/src/main/res/values*/strings.xml` (`values` è l'inglese, usato anche per le lingue non tradotte); nel codice si usano con `tr(R.string.nome)`.
 
 ## Requisiti
 

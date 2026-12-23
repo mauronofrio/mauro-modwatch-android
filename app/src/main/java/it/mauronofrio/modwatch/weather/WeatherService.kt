@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.weather
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
@@ -119,14 +121,14 @@ object WeatherService {
                 Geocoder(ctx, Locale.ITALIAN).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()?.locality
             }.getOrNull()
         }
-        return Place(name ?: "Posizione attuale", "", loc.latitude, loc.longitude)
+        return Place(name ?: tr(R.string.current_location), "", loc.latitude, loc.longitude)
     }
 
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000; c.readTimeout = 20_000
         try {
-            check(c.responseCode == 200) { "Open-Meteo ha risposto ${c.responseCode}" }
+            check(c.responseCode == 200) { tr(R.string.openmeteo_replied, c.responseCode) }
             return c.inputStream.bufferedReader().readText()
         } finally { c.disconnect() }
     }

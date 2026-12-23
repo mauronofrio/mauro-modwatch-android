@@ -1,5 +1,7 @@
 package it.mauronofrio.modwatch.update
 
+import it.mauronofrio.modwatch.tr
+import it.mauronofrio.modwatch.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -54,15 +56,15 @@ object UserFonts {
                 val n = s.read(buf)
                 if (n < 0) break
                 out.write(buf, 0, n)
-                check(out.size() < 8_000_000) { "File troppo grande" }
+                check(out.size() < 8_000_000) { tr(R.string.file_too_big) }
             }
             out.toByteArray()
-        } ?: error("File non leggibile")
+        } ?: error(tr(R.string.file_unreadable))
         val pack = if (fontPackName(bytes) != null) bytes else {
             val name = displayName(ctx, uri)?.substringBeforeLast('.')?.take(24)?.ifBlank { null } ?: "Font"
             fromTtf(ctx, bytes, name)
         }
-        val id = idOf(pack) ?: error("Pacchetto non valido")
+        val id = idOf(pack) ?: error(tr(R.string.pack_invalid))
         val f = File(dir(ctx), "$id.bin")
         f.writeBytes(pack)
         Font(id, fontPackName(pack)!!, f)
@@ -79,7 +81,7 @@ object UserFonts {
         try {
             tmp.writeBytes(bytes)
             val tf = Typeface.Builder(tmp).build()
-            check(tf != null && tf != Typeface.DEFAULT) { "Non è un font TTF/OTF" }
+            check(tf != null && tf != Typeface.DEFAULT) { tr(R.string.not_ttf) }
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = tf; color = 0xFF000000.toInt() }
             val r = Rect()
             val files = LinkedHashMap<String, ByteArray>()
