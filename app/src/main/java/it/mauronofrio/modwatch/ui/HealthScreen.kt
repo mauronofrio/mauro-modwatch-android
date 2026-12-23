@@ -3,6 +3,7 @@ package it.mauronofrio.modwatch.ui
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -322,4 +323,36 @@ private fun Legend(n: Night) = Column(verticalArrangement = Arrangement.spacedBy
                 Text(hm(min), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+}
+
+/** Nella schermata principale: la porta per la sezione Salute, con i passi di oggi e il sonno di stanotte. */
+@Composable
+fun HealthCard(onClick: () -> Unit) {
+    val ctx = LocalContext.current
+    val db = remember { HealthDb.get(ctx) }
+    val changes by db.changes.collectAsStateWithLifecycle()
+    var summary by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(changes) {
+        summary = withContext(Dispatchers.IO) {
+            val today = LocalDate.now()
+            val l = db.range(today.minusDays(1).atStartOfDay(), today.plusDays(1).atStartOfDay())
+            val steps = l.filter { it.start.toLocalDate() == today }
+            listOfNotNull(
+                if (steps.isEmpty()) null else tr(R.string.today_steps, NumberFormat.getIntegerInstance().format(steps.sumOf { it.steps })),
+                night(l, today)?.let { tr(R.string.last_night, hm(it.deep + it.light)) },
+            ).joinToString(" · ").ifEmpty { null }
+        }
+    }
+    androidx.compose.material3.Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_heart), null, tint = Color(0xFFE0605A), modifier = Modifier.size(28.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tr(R.string.health), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(summary ?: tr(R.string.health_card_sub), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Chevron()
+        }
+    }
 }

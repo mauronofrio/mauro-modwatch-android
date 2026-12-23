@@ -285,4 +285,7 @@
     <string name="hr_measure">Pulsmessung</string>
     <string name="hr_off">Aus</string>
     <string name="hr_every">Alle %1$d Minuten</string>
+    <string name="last_night">Letzte Nacht %1$s</string>
+    <string name="health_card_sub">Schritte, Puls und Schlaf</string>
+    <string name="today_steps">Heute %1$s Schritte</string>
 </resources>

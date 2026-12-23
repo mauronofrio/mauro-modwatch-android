@@ -65,7 +65,7 @@ import java.util.Date
 private val PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
 
 @Composable
-fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Unit, onHealth: () -> Unit) {
+fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Unit) {
     val ctx = LocalContext.current
     val states by WatchHub.states.collectAsStateWithLifecycle()
     val check by Updater.check.collectAsStateWithLifecycle()
@@ -116,8 +116,6 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         TopBar("Mauro ModWatch") {
-            IconButton(onClick = onHealth, modifier = Modifier.size(36.dp)) { IconRes(R.drawable.ic_heart, tr(R.string.health)) }
-            Spacer(Modifier.width(8.dp))
             IconButton(onClick = onSettings, modifier = Modifier.size(36.dp)) { IconRes(R.drawable.ic_gear, tr(R.string.settings)) }
         }
         if (!btOn) {

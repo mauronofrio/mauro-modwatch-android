@@ -285,4 +285,7 @@
     <string name="hr_measure">Medición del pulso</string>
     <string name="hr_off">Desactivada</string>
     <string name="hr_every">Cada %1$d minutos</string>
+    <string name="last_night">Anoche %1$s</string>
+    <string name="health_card_sub">Pasos, pulso y sueño</string>
+    <string name="today_steps">Hoy %1$s pasos</string>
 </resources>

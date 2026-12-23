@@ -287,4 +287,7 @@
     <string name="hr_off">Off</string>
     <string name="hr_every">Every %1$d minutes</string>
     <string name="sleep_span" translatable="false">%1$s – %2$s</string>
+    <string name="last_night">Last night %1$s</string>
+    <string name="health_card_sub">Steps, heart rate and sleep</string>
+    <string name="today_steps">Today %1$s steps</string>
 </resources>

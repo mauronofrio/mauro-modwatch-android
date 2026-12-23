@@ -285,4 +285,7 @@
     <string name="hr_measure">Medição dos batimentos</string>
     <string name="hr_off">Desligada</string>
     <string name="hr_every">A cada %1$d minutos</string>
+    <string name="last_night">Esta noite %1$s</string>
+    <string name="health_card_sub">Passos, batimentos e sono</string>
+    <string name="today_steps">Hoje %1$s passos</string>
 </resources>

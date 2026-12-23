@@ -26,6 +26,7 @@ private const val NOTIF = "notifiche:"
 private const val CALLS = "chiamate:"
 private const val EDITOR = "editor:"
 private const val MENU = "menu:"
+private const val HEALTH = "salute:"
 
 class MainActivity : ComponentActivity() {
     private lateinit var pairing: Pairing
@@ -38,14 +39,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Surface: dà a icone e testi il colore del tema (senza, le icone restano nere anche sul tema scuro)
             ModWatchTheme { Surface(color = MaterialTheme.colorScheme.background) {
-                // Schermata attuale: "" l'elenco, "settings", "health", l'indirizzo di un orologio, NOTIF/CALLS + indirizzo per le sue notifiche e chiamate delle app
+                // Schermata attuale: "" l'elenco, "settings", HEALTH + indirizzo per la salute, l'indirizzo di un orologio, NOTIF/CALLS + indirizzo per le sue notifiche e chiamate delle app
                 var screen by rememberSaveable { mutableStateOf("") }
                 val home = { screen = "" }
                 BackHandler(enabled = screen != "", onBack = home)
                 when (screen) {
-                    "" -> HomeScreen(pairing, onOpen = { screen = it }, onSettings = { screen = "settings" }, onHealth = { screen = "health" })
+                    "" -> HomeScreen(pairing, onOpen = { screen = it }, onSettings = { screen = "settings" })
                     "settings" -> SettingsScreen(onBack = home)
-                    "health" -> HealthScreen(onBack = home)
                     else -> if (screen.startsWith(NOTIF)) {
                         val address = screen.removePrefix(NOTIF)
                         BackHandler { screen = address }
@@ -58,12 +58,16 @@ class MainActivity : ComponentActivity() {
                         val address = screen.removePrefix(CALLS)
                         BackHandler { screen = address }
                         NotificationsScreen(address, calls = true, onBack = { screen = address })
+                    } else if (screen.startsWith(HEALTH)) {
+                        val address = screen.removePrefix(HEALTH)
+                        BackHandler { screen = address }
+                        HealthScreen(onBack = { screen = address })
                     } else if (screen.startsWith(MENU)) {
                         val address = screen.removePrefix(MENU)
                         BackHandler { screen = address }
                         MenuScreen(address, onBack = { screen = address })
                     } else WatchScreen(screen, pairing, onBack = home, onNotifications = { screen = NOTIF + screen },
-                        onAppCalls = { screen = CALLS + screen }, onEditor = { screen = EDITOR + screen }, onMenu = { screen = MENU + screen })
+                        onAppCalls = { screen = CALLS + screen }, onEditor = { screen = EDITOR + screen }, onMenu = { screen = MENU + screen }, onHealth = { screen = HEALTH + screen })
                 }
             } }
         }
