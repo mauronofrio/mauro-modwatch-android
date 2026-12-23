@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.mauronofrio.modwatch.core.isNewer
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.update.Installer
+import it.mauronofrio.modwatch.update.WatchJobs
 import it.mauronofrio.modwatch.update.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -50,8 +51,10 @@ fun updateFor(installed: String?, check: Updater.Check): String? =
 fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
     val scope = rememberCoroutineScope()
     val check by Updater.check.collectAsStateWithLifecycle()
-    var progress by remember { mutableStateOf<Pair<Float, String>?>(null) }
-    var result by remember { mutableStateOf<String?>(null) }
+    // L'installazione continua anche uscendo dalla schermata o ruotando il telefono (WatchJobs)
+    val job = WatchJobs.jobs.collectAsStateWithLifecycle().value[address]?.takeIf { it.kind == "install" }
+    val progress = job?.takeIf { it.running }?.let { (it.progress ?: 0f) to it.text }
+    val result = job?.result
     var verifying by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var askReboot by remember { mutableStateOf(false) }
@@ -94,17 +97,13 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
         if (update != null && a != null && connected) Button(
             onClick = {
                 val link = WatchHub.links[address] ?: return@Button
-                scope.launch {
-                    result = runCatching {
-                        progress = 0f to "Scarico da GitHub"
-                        val files = Updater.download(a) { p -> progress = p * 0.1f to "Scarico da GitHub" }
-                        Installer.install(link, files, a.release.start) { p, t -> progress = 0.1f + p * 0.9f to t }
-                        "Mauro ModWatch ${a.release.version} installato."
-                    }.getOrElse {
-                        android.util.Log.e("Installer", "Installazione non riuscita", it)
-                        "Installazione non riuscita: ${it.message ?: "errore"}. L'orologio è ripartito con la versione di prima: riprova vicino al telefono."
-                    }
-                    progress = null
+                WatchJobs.run(address, "install", "Scarico da GitHub", {
+                    "Installazione non riuscita: ${it.message ?: "errore"}. L'orologio è ripartito con la versione di prima: riprova vicino al telefono."
+                }) { progress ->
+                    progress(0f, "Scarico da GitHub")
+                    val files = Updater.download(a) { p -> progress(p * 0.1f, "Scarico da GitHub") }
+                    Installer.install(link, files, a.release.start) { p, t -> progress(0.1f + p * 0.9f, t) }
+                    "Mauro ModWatch ${a.release.version} installato."
                 }
             },
             modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp)
@@ -157,10 +156,10 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
     }
     result?.let { r ->
         AlertDialog(
-            onDismissRequest = { result = null },
+            onDismissRequest = { WatchJobs.dismiss(address) },
             title = { Text("Mauro ModWatch") },
             text = { Text(r) },
-            confirmButton = { TextButton(onClick = { result = null }) { Text("OK") } }
+            confirmButton = { TextButton(onClick = { WatchJobs.dismiss(address) }) { Text("OK") } }
         )
     }
 }

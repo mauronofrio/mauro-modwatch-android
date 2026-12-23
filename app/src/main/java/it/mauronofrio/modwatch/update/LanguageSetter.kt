@@ -2,7 +2,6 @@ package it.mauronofrio.modwatch.update
 
 import android.content.Context
 import it.mauronofrio.modwatch.core.LanguageTable
-import it.mauronofrio.modwatch.core.writeCommands
 import it.mauronofrio.modwatch.link.WatchLink
 import java.io.File
 
@@ -23,10 +22,7 @@ object LanguageSetter {
     suspend fun set(link: WatchLink, table: LanguageTable, id: String) {
         val pack = table.pack(id)
         if (pack == null) link.ask("(require('Storage').erase('mwlang.json'),1)")
-        else writeCommands("mwlang.json", pack.toByteArray(Charsets.ISO_8859_1)).forEachIndexed { i, c ->
-            link.sendInstall(c)
-            if (i % 8 == 7) link.ask("1", 30_000)
-        }
+        else writeWatchFile(link, "mwlang.json", pack.toByteArray(Charsets.ISO_8859_1), binary = false)
         link.ask("global.mwReload?(setTimeout(mwReload,200),true):false", 30_000)
     }
 }

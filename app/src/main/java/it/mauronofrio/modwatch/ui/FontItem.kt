@@ -29,6 +29,8 @@ import it.mauronofrio.modwatch.core.FontFile
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.update.FontSetter
 import it.mauronofrio.modwatch.update.UserFonts
+import it.mauronofrio.modwatch.update.WatchJobs
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 private const val DEFAULT = "Di serie"
@@ -59,17 +61,25 @@ fun FontItem(address: String) {
     val choices = listOf(Choice("", DEFAULT)) + official.map { Choice(it.id, it.name, official = it) } +
         user.map { Choice(it.id, it.name, user = it) }
 
+    // La scrittura continua anche uscendo dalla schermata (WatchJobs); qui se ne mostra lo stato
+    val job = WatchJobs.jobs.collectAsStateWithLifecycle().value[address]?.takeIf { it.kind == "font" }
+    LaunchedEffect(job?.result) {
+        if (job?.result != null) {
+            current = runCatching { WatchHub.links[address]?.let { FontSetter.current(it) } }.getOrNull() ?: current
+            status = job.result.takeIf { it.isNotEmpty() }
+            WatchJobs.dismiss(address)
+        }
+    }
+    busy = job?.running == true
+    if (busy) status = job?.text
+
     fun apply(c: Choice) {
         val link = WatchHub.links[address] ?: return
-        busy = true
-        scope.launch {
-            status = "Scrivo ${c.name} sull'orologio…"
-            status = runCatching {
-                val pack = c.official?.let { FontSetter.download(ctx, it) } ?: c.user?.file?.readBytes()
-                FontSetter.set(link, pack) { p -> status = "Scrivo ${c.name} sull'orologio… ${(p * 100).toInt()}%" }
-                current = c.id; null
-            }.getOrElse { "Non riuscito: avvicina l'orologio e riprova" }
-            busy = false
+        val app = ctx.applicationContext
+        WatchJobs.run(address, "font", "Scrivo ${c.name} sull'orologio…", { "Non riuscito: avvicina l'orologio e riprova" }) { progress ->
+            val pack = c.official?.let { FontSetter.download(app, it) } ?: c.user?.file?.readBytes()
+            FontSetter.set(link, pack) { p -> progress(p, "Scrivo ${c.name} sull'orologio… ${(p * 100).toInt()}%") }
+            ""
         }
     }
 

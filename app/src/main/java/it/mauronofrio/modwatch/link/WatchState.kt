@@ -30,6 +30,10 @@ object WatchHub {
     internal fun update(address: String, change: (WatchState) -> WatchState) =
         _states.update { it + (address to change(it[address] ?: WatchState())) }
 
+    /** Come [update], ma solo per un orologio ancora conosciuto (uno appena dimenticato non deve tornare). */
+    internal fun updateIfKnown(address: String, change: (WatchState) -> WatchState) =
+        _states.update { m -> m[address]?.let { m + (address to change(it)) } ?: m }
+
     internal fun forget(address: String) = _states.update { it - address }
 
     /** Prova subito a collegare un orologio (se ha già un collegamento in attesa). */

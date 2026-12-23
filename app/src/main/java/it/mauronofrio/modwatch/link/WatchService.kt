@@ -6,6 +6,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
+import android.util.Log
+import android.content.IntentFilter
+import android.content.BroadcastReceiver
+import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
@@ -43,7 +47,16 @@ class WatchService : Service() {
         nm.deleteNotificationChannel("link")      // canale della prima versione, più invadente
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.channel_link), NotificationManager.IMPORTANCE_MIN))
         nm.createNotificationChannel(NotificationChannel(CHANNEL_BATTERY, getString(R.string.channel_battery), NotificationManager.IMPORTANCE_DEFAULT))
-        startForeground(ID, fixed(0), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        // Senza il permesso Bluetooth (revocato) Android rifiuta il servizio: ci si ferma invece di andare in errore
+        try {
+            startForeground(ID, fixed(0), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        } catch (e: Exception) {
+            Log.w("WatchService", "Servizio non avviato", e)
+            stopSelf()
+            return
+        }
+        // Bluetooth riacceso: si riprova subito, senza aspettare il prossimo tentativo
+        registerReceiver(btOn, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), RECEIVER_NOT_EXPORTED)
         scope.launch {
             WatchHub.states.map { m -> m.values.count { it.connection == Connection.CONNECTED } }.distinctUntilChanged()
                 .collect { nm.notify(ID, fixed(it)) }
@@ -66,7 +79,14 @@ class WatchService : Service() {
         return START_STICKY
     }
 
+    private val btOn = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.getIntExtra(BluetoothAdapter.EXTRA_STATE, 0) == BluetoothAdapter.STATE_ON) WatchHub.links.values.forEach { it.connectNow() }
+        }
+    }
+
     override fun onDestroy() {
+        runCatching { unregisterReceiver(btOn) }
         WatchHub.links.values.forEach { it.close() }
         WatchHub.links.clear()
         CallMonitor.stop()
@@ -117,7 +137,8 @@ class WatchService : Service() {
 
         /** Allinea il servizio all'elenco degli orologi: lo avvia, aggiorna i collegamenti o lo ferma. */
         fun refresh(ctx: Context) {
-            if (!AppSettings.paused(ctx) && WatchStore.all(ctx).any { it.enabled }) ctx.startForegroundService(Intent(ctx, WatchService::class.java))
+            val allowed = ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (allowed && !AppSettings.paused(ctx) && WatchStore.all(ctx).any { it.enabled }) ctx.startForegroundService(Intent(ctx, WatchService::class.java))
             else ctx.stopService(Intent(ctx, WatchService::class.java))
         }
     }

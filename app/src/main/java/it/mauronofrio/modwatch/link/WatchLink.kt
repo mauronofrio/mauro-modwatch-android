@@ -24,14 +24,15 @@ import it.mauronofrio.modwatch.core.Protocol
 import it.mauronofrio.modwatch.core.RxParser
 import it.mauronofrio.modwatch.core.TxQueue
 import it.mauronofrio.modwatch.core.WatchMessage
-import it.mauronofrio.modwatch.core.chunks
 import it.mauronofrio.modwatch.core.command
 import it.mauronofrio.modwatch.core.parseLine
 import it.mauronofrio.modwatch.core.requestStatus
 import it.mauronofrio.modwatch.core.setTime
 import it.mauronofrio.modwatch.core.query
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import android.bluetooth.BluetoothStatusCodes
+import android.os.Looper
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -46,6 +47,8 @@ import java.util.UUID
 class WatchLink(private val context: Context, private val address: String) {
     private val thread = HandlerThread("WatchLink").apply { start() }
     private val h = Handler(thread.looper)
+    private val main = Handler(Looper.getMainLooper())
+    private var failures = 0                 // tentativi falliti di fila: l'attesa tra uno e l'altro cresce
     private val rxParser = RxParser()
     private val queue = TxQueue()
 
@@ -68,7 +71,7 @@ class WatchLink(private val context: Context, private val address: String) {
         gatt?.close()
         gatt = null
         reset()
-        WatchHub.update(address) { it.copy(connection = Connection.DISCONNECTED) }
+        WatchHub.updateIfKnown(address) { it.copy(connection = Connection.DISCONNECTED) }
         thread.quitSafely()
     }
 
@@ -77,8 +80,8 @@ class WatchLink(private val context: Context, private val address: String) {
         if (!installing) sendNow(js)
     }
 
-    private fun sendNow(js: String) = h.post {
-        queue.add(chunks(command(js), packetSize))
+    private fun sendNow(js: String): Boolean = h.post {
+        queue.add(command(js))
         pump()
     }
 
@@ -90,15 +93,18 @@ class WatchLink(private val context: Context, private val address: String) {
     /** Comando dell'installazione: passa anche quando gli altri sono fermi. */
     internal fun sendInstall(js: String) = sendNow(js)
 
-    /** Chiede all'orologio il valore di un'espressione e ne aspetta la risposta (testo JSON). */
+    /**
+     * Chiede all'orologio il valore di un'espressione e ne aspetta la risposta (testo JSON).
+     * null se non risponde in tempo o se il collegamento è chiuso; un'eccezione se cade mentre aspetta.
+     */
     suspend fun ask(expr: String, timeoutMs: Long = 15_000): String? {
         val id = nextId.getAndIncrement()
         val d = CompletableDeferred<String?>()
         waiting[id] = d
         Log.d(TAG, "Domanda $id: ${expr.take(60)}")
-        sendNow(query(id, expr))
         try {
-            return withTimeout(timeoutMs) { d.await() }
+            if (!sendNow(query(id, expr))) return null
+            return withTimeoutOrNull(timeoutMs) { d.await() }
         } finally {
             waiting.remove(id)
         }
@@ -111,18 +117,39 @@ class WatchLink(private val context: Context, private val address: String) {
         WatchHub.update(address) { it.copy(connection = Connection.CONNECTING) }
         gatt = adapter.getRemoteDevice(address)
             .connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE, 0, h)
+        // Se Android non risponde più (scoperta dei servizi o MTU persi), si chiude e si riprova
+        h.postDelayed(setupTimeout, 45_000)
     }
 
-    /** Nuovo tentativo tra 2 s, finché il servizio è attivo. */
+    private val setupTimeout = Runnable {
+        val g = gatt ?: return@Runnable
+        if (ready) return@Runnable
+        Log.w(TAG, "Collegamento bloccato a metà: riprovo")
+        g.disconnect(); g.close()
+        gatt = null
+        reset()
+        WatchHub.update(address) { it.copy(connection = Connection.DISCONNECTED) }
+        retry()
+    }
+
+    /**
+     * Nuovo tentativo, finché il servizio è attivo: 2 s dopo il primo errore, poi sempre più distanziati fino
+     * a un minuto (un orologio lontano non deve consumare la batteria). Quando torna a portata lo dice
+     * comunque il sistema (PresenceService), che riprova subito.
+     */
     private val retryConnect = Runnable { connect() }
 
     private fun retry() {
-        if (active) h.postDelayed(retryConnect, 2000)
+        if (!active) return
+        h.removeCallbacks(retryConnect)
+        h.postDelayed(retryConnect, minOf(60_000L, 2_000L shl minOf(failures, 5)))
+        failures++
     }
 
-    /** Prova subito, senza aspettare il prossimo tentativo (tocco sulla scheda dell'orologio). */
+    /** Prova subito, senza aspettare il prossimo tentativo (tocco sulla scheda, orologio di nuovo a portata). */
     fun connectNow() = h.post {
         h.removeCallbacks(retryConnect)
+        failures = 0
         connect()
     }
 
@@ -134,7 +161,8 @@ class WatchLink(private val context: Context, private val address: String) {
         writing = false
         rx = null
         packetSize = 20
-        queue.clear()
+        h.removeCallbacks(setupTimeout)
+        queue.interrupt()             // i comandi non ancora inviati restano per il prossimo collegamento
         rxParser.reset()
     }
 
@@ -142,10 +170,10 @@ class WatchLink(private val context: Context, private val address: String) {
         val g = gatt ?: return
         val c = rx ?: return
         if (!ready || writing) return
-        val packet = queue.next(SystemClock.elapsedRealtime()) ?: return
+        val packet = queue.next(SystemClock.elapsedRealtime(), packetSize) ?: return
         writing = true
         val ok = if (Build.VERSION.SDK_INT >= 33) {
-            g.writeCharacteristic(c, packet, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothGatt.GATT_SUCCESS
+            g.writeCharacteristic(c, packet, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS
         } else {
             @Suppress("DEPRECATION")
             c.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
@@ -178,21 +206,26 @@ class WatchLink(private val context: Context, private val address: String) {
             // ModWatch, collegandosi, manda la sua versione senza quella dell'app: non deve cancellare quella nota
             is WatchMessage.Version -> WatchHub.update(address) { it.copy(firmware = m.firmware, modwatch = m.modwatch ?: it.modwatch, versionKnown = true) }
             is WatchMessage.Reply -> waiting.remove(m.id)?.complete(m.value)
-            is WatchMessage.Call -> if (m.action == "REJECT") CallMonitor.reject(context)
-            is WatchMessage.NotifyAction -> NotifListener.instance?.act(address, m.id, m.action)
-            is WatchMessage.FindPhone -> FindPhone.set(context, m.on)
+            // Le richieste dell'orologio toccano notifiche, chiamate e musica, che il telefono aggiorna sul thread
+            // principale: si eseguono lì, una alla volta
+            is WatchMessage.Call -> if (m.action == "REJECT") main.post { CallMonitor.reject(context) }
+            is WatchMessage.NotifyAction -> main.post { NotifListener.instance?.act(address, m.id, m.action) }
+            is WatchMessage.FindPhone -> main.post { FindPhone.set(context, m.on) }
             is WatchMessage.Music -> MusicMonitor.command(context, m.command)
-            is WatchMessage.WeatherRequest -> WeatherService.sendTo(context, address)
+            is WatchMessage.WeatherRequest -> main.post { WeatherService.sendTo(context, address) }
             else -> {}
         }
     }
 
     private fun onReady() {
+        if (ready) return                 // l'MTU può arrivare due volte
         ready = true
+        failures = 0
+        h.removeCallbacks(setupTimeout)
         WatchHub.update(address) { it.copy(connection = Connection.CONNECTED) }
         val now = System.currentTimeMillis()
-        queue.add(chunks(command(setTime(now, TimeZone.getDefault().getOffset(now) / 3_600_000.0)), packetSize))
-        queue.add(chunks(command(requestStatus()), packetSize))
+        queue.add(command(setTime(now, TimeZone.getDefault().getOffset(now) / 3_600_000.0)))
+        queue.add(command(requestStatus()))
         WatchHub.update(address) { it.copy(timeSynced = now) }
         pump()
     }
@@ -200,7 +233,7 @@ class WatchLink(private val context: Context, private val address: String) {
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                g.discoverServices()
+                if (!g.discoverServices()) g.disconnect()
                 return
             }
             Log.i(TAG, "Scollegato (stato $newState, codice $status)")
@@ -212,6 +245,7 @@ class WatchLink(private val context: Context, private val address: String) {
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            if (status != BluetoothGatt.GATT_SUCCESS) { g.disconnect(); return }
             val service = g.getService(UUID.fromString(Protocol.SERVICE))
             val tx = service?.getCharacteristic(UUID.fromString(Protocol.TX))
             rx = service?.getCharacteristic(UUID.fromString(Protocol.RX))
@@ -248,6 +282,8 @@ class WatchLink(private val context: Context, private val address: String) {
 
         override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
             writing = false
+            // Un pacchetto rifiutato lascerebbe un comando a metà: meglio ricollegarsi
+            if (status != BluetoothGatt.GATT_SUCCESS) { Log.w(TAG, "Pacchetto non scritto (codice $status)"); g.disconnect(); return }
             pump()
         }
 

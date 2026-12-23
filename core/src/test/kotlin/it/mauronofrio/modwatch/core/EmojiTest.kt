@@ -56,4 +56,17 @@ class EmojiTest {
         assertTrue(c.startsWith("if(!require(\"Storage\").read(\"mwe.${emojiKey("😀")}\"))"))
         assertTrue(c.endsWith("atob(\"AQID\"))"))
     }
+
+    @Test
+    fun controlCharactersAndFloodsAreDropped() {
+        assertEquals("a^b", textForWatch("a\u0000^\u0001b").first)
+        assertEquals("x\ny", textForWatch("x\ny").first)
+        // Un'emoji unita a una lettera non diventa un'emoji nuova
+        assertEquals(listOf("😀"), splitEmoji("😀\u200Da").filterIsInstance<TextPart.Emoji>().map { it.text })
+        val many = (0 until 50).joinToString("") { String(Character.toChars(0x1F600 + it)) }
+        val (t, e) = textForWatch(many)
+        assertEquals(20, e.size)
+        assertEquals(20, t.count { it == '\u0001' })
+        assertEquals(30, textForWatch("😀".repeat(40)).first.count { it == '\u0001' })
+    }
 }

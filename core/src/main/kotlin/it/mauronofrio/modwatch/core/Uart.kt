@@ -31,6 +31,8 @@ class RxParser {
             Protocol.XON -> flow = Flow.RESUME
             else -> pending.append((b.toInt() and 0xFF).toChar())
         }
+        // Una "riga" senza fine (dispositivo guasto o malevolo) non deve crescere all'infinito
+        if (pending.length > MAX_LINE && pending.indexOf("\n") < 0) pending.clear()
         val lines = mutableListOf<String>()
         var nl = pending.indexOf("\n")
         while (nl >= 0) {
@@ -43,35 +45,56 @@ class RxParser {
 
     /** Dopo una disconnessione: una riga a metà non va unita a quelle del collegamento nuovo. */
     fun reset() = pending.clear()
+
+    companion object { const val MAX_LINE = 4096 }
 }
 
 /**
- * Pacchetti in attesa di invio; in pausa finché l'orologio non manda XON.
+ * Comandi in attesa di invio, divisi in pacchetti al momento dell'invio; in pausa finché l'orologio non manda XON.
  * Se l'XON si perde (per esempio l'orologio si riavvia) la pausa finisce da sola dopo [PAUSE_LIMIT_MS]
  * dall'ultimo XOFF: il tempo si passa da fuori, così si prova senza aspettare.
+ * Scollegandosi si perde solo il comando inviato a metà ([interrupt]): gli altri partono al collegamento dopo.
+ * Al massimo [MAX] comandi: oltre, si scartano i più vecchi (un orologio lontano per ore non accumula all'infinito).
  */
 class TxQueue {
-    private val packets = ArrayDeque<ByteArray>()
+    private val cmds = ArrayDeque<ByteArray>()
+    private var sent = 0                    // byte del primo comando già inviati
     private var pausedAt: Long? = null
 
-    val isEmpty: Boolean get() = packets.isEmpty()
+    val isEmpty: Boolean get() = cmds.isEmpty()
+    val size: Int get() = cmds.size
 
-    fun add(list: List<ByteArray>) { packets.addAll(list) }
+    fun add(cmd: ByteArray) {
+        cmds.addLast(cmd)
+        while (cmds.size > MAX) if (sent > 0) cmds.removeAt(1) else cmds.removeFirst()
+    }
 
-    fun next(nowMs: Long): ByteArray? {
+    fun next(nowMs: Long, size: Int): ByteArray? {
         val p = pausedAt
         if (p != null) {
             if (nowMs - p < PAUSE_LIMIT_MS) return null
             pausedAt = null
         }
-        return packets.removeFirstOrNull()
+        val c = cmds.firstOrNull() ?: return null
+        val out = c.copyOfRange(sent, minOf(sent + size, c.size))
+        sent += out.size
+        if (sent >= c.size) { cmds.removeFirst(); sent = 0 }
+        return out
     }
 
     fun pause(nowMs: Long) { pausedAt = nowMs }
     fun resume() { pausedAt = null }
 
-    /** Dopo una disconnessione: niente pacchetti vecchi e niente pausa rimasta. */
-    fun clear() { packets.clear(); pausedAt = null }
+    /** Collegamento caduto: il comando a metà non si completa (l'orologio ne ha ricevuto solo un pezzo). */
+    fun interrupt() {
+        if (sent > 0) { cmds.removeFirst(); sent = 0 }
+        pausedAt = null
+    }
 
-    companion object { const val PAUSE_LIMIT_MS = 5_000L }
+    fun clear() { cmds.clear(); sent = 0; pausedAt = null }
+
+    companion object {
+        const val PAUSE_LIMIT_MS = 5_000L
+        const val MAX = 200
+    }
 }

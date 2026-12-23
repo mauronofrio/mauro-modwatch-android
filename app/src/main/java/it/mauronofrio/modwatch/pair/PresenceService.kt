@@ -11,6 +11,7 @@ import it.mauronofrio.modwatch.link.WatchService
  */
 class PresenceService : CompanionDeviceService() {
     // Android 16 e successivi
+    @androidx.annotation.RequiresApi(36)
     override fun onDevicePresenceEvent(event: DevicePresenceEvent) {
         if (event.event == DevicePresenceEvent.EVENT_BLE_APPEARED || event.event == DevicePresenceEvent.EVENT_BT_CONNECTED) appeared()
     }
@@ -21,5 +22,9 @@ class PresenceService : CompanionDeviceService() {
     @Suppress("OVERRIDE_DEPRECATION")   // Android 12 e 12L
     override fun onDeviceAppeared(address: String) = appeared()
 
-    private fun appeared() = WatchService.refresh(this)
+    // L'orologio è a portata: si riprova subito, senza aspettare l'attesa crescente tra un tentativo e l'altro
+    private fun appeared() {
+        WatchService.refresh(this)
+        it.mauronofrio.modwatch.link.WatchHub.links.values.forEach { it.connectNow() }
+    }
 }

@@ -39,7 +39,7 @@ fun splitEmoji(s: String): List<TextPart> {
             while (j < cps.size) {
                 val c = cps[j]
                 if (c == 0xFE0F || c == 0xFE0E || c == 0x20E3 || isSkin(c) || c in 0xE0020..0xE007F) j++
-                else if (c == 0x200D && j + 1 < cps.size) j += 2
+                else if (c == 0x200D && j + 1 < cps.size && isEmojiBase(cps[j + 1])) j += 2
                 else break
             }
             // Simboli che di solito sono testo (frecce, ™, ▪), se non chiesti come emoji, restano testo
@@ -70,9 +70,15 @@ private val typographic = mapOf('‘' to "'", '’' to "'", '‚' to "'", '‛' 
 fun textForWatch(s: String): Pair<String, List<String>> {
     val emoji = LinkedHashSet<String>()
     val out = StringBuilder()
+    var n = 0
     for (p in splitEmoji(s)) when (p) {
-        is TextPart.Emoji -> { emoji += p.text; out.append('\u0001').append(emojiKey(p.text)) }
-        is TextPart.Plain -> p.text.forEach { c -> out.append(typographic[c] ?: c) }
+        // Al massimo 30 emoji per testo (l'orologio ne disegna 30), di cui 20 diverse: un messaggio fatto apposta
+        // non deve riempire la memoria dell'orologio di immagini
+        is TextPart.Emoji -> if (n < 30 && (p.text in emoji || emoji.size < 20)) {
+            n++; emoji += p.text; out.append('\u0001').append(emojiKey(p.text))
+        }
+        // Caratteri di controllo (tranne a capo e tab) fuori: il byte nullo e \u0001 hanno un significato per l'orologio
+        is TextPart.Plain -> p.text.forEach { c -> if (c >= ' ' || c == '\n' || c == '\t') out.append(typographic[c] ?: c) }
     }
     return out.toString() to emoji.toList()
 }

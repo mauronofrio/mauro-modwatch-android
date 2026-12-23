@@ -36,8 +36,15 @@ data class Release(val app: String, val version: String, val start: String, val 
 
 private val lenient = Json { ignoreUnknownKeys = true }
 
+private val SAFE = Regex("[A-Za-z0-9._-]{1,64}")
+private fun safe(n: String) = SAFE.matches(n) && n != "." && n != ".."
+
+/** Il manifest della versione, se valido: nomi di file e versione semplici (diventano nomi di file sul telefono). */
 fun parseManifest(json: String): Release? =
-    runCatching { lenient.decodeFromString(Release.serializer(), json) }.getOrNull()?.takeIf { it.app == "mauro-modwatch" }
+    runCatching { lenient.decodeFromString(Release.serializer(), json) }.getOrNull()?.takeIf { r ->
+        r.app == "mauro-modwatch" && safe(r.version) && r.files.all { safe(it.name) } &&
+            r.editor.all { safe(it.name) && safe(it.asset) } && r.fonts.all { safe(it.asset) && safe(it.id) && SAFE.matches(it.sha256) }
+    }
 
 /**
  * I comandi che scrivono un file nella memoria dell'orologio, a pezzi da 768 byte: testo quasi in chiaro

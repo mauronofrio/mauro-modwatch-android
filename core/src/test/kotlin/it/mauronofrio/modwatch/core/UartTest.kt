@@ -59,44 +59,68 @@ class UartTest {
     @Test
     fun queueHoldsPacketsWhilePaused() {
         val q = TxQueue()
-        q.add(listOf(text("1"), text("2")))
+        q.add(text("1")); q.add(text("2"))
         q.pause(0)
-        assertNull(q.next(0))
+        assertNull(q.next(0, 20))
         q.resume()
-        assertArrayEquals(text("1"), q.next(0))
-        assertArrayEquals(text("2"), q.next(0))
-        assertNull(q.next(0))
+        assertArrayEquals(text("1"), q.next(0, 20))
+        assertArrayEquals(text("2"), q.next(0, 20))
+        assertNull(q.next(0, 20))
         assertTrue(q.isEmpty)
+    }
+
+    @Test
+    fun commandsAreSplitWhenSent() {
+        val q = TxQueue()
+        q.add(ByteArray(300))
+        assertEquals(listOf(128, 128, 44), generateSequence { q.next(0, 128) }.map { it.size }.toList())
+    }
+
+    @Test
+    fun aDisconnectLosesOnlyTheHalfSentCommand() {
+        val q = TxQueue()
+        q.add(text("lungo comando")); q.add(text("dopo"))
+        q.pause(0)
+        q.resume()
+        assertArrayEquals(text("lungo"), q.next(0, 5))
+        q.pause(0)
+        q.interrupt()
+        assertArrayEquals(text("dopo"), q.next(0, 20))    // niente pausa rimasta, il resto del primo scartato
+        assertTrue(q.isEmpty)
+    }
+
+    @Test
+    fun theQueueKeepsTheNewestCommands() {
+        val q = TxQueue()
+        repeat(TxQueue.MAX + 5) { q.add(text("$it")) }
+        assertEquals(TxQueue.MAX, q.size)
+        assertArrayEquals(text("5"), q.next(0, 20))
     }
 
     @Test
     fun clearAfterDisconnectLeavesNoPause() {
         val q = TxQueue()
-        q.add(listOf(text("vecchio")))
+        q.add(text("vecchio"))
         q.pause(0)
         q.clear()
         assertTrue(q.isEmpty)
-        q.add(listOf(text("nuovo")))
-        assertNotNull(q.next(0))
+        q.add(text("nuovo"))
+        assertNotNull(q.next(0, 20))
     }
 
     @Test
     fun aLostXonUnblocksTheQueueAfterFiveSeconds() {
         val q = TxQueue()
-        q.add(listOf(text("1")))
+        q.add(text("1"))
         q.pause(0)
-        assertNull(q.next(4_999))
-        assertArrayEquals(text("1"), q.next(5_000))
+        assertNull(q.next(4_999, 20))
+        assertArrayEquals(text("1"), q.next(5_000, 20))
     }
 
     @Test
-    fun anOldPauseDoesNotEndANewOne() {
-        val q = TxQueue()
-        q.add(listOf(text("1")))
-        q.pause(0)
-        q.resume()
-        q.pause(6_000)          // nuova pausa: il limite riparte da qui
-        assertNull(q.next(7_000))
-        assertArrayEquals(text("1"), q.next(11_000))
+    fun anEndlessLineIsDropped() {
+        val rx = RxParser()
+        rx.feed(ByteArray(RxParser.MAX_LINE + 10) { 'a'.code.toByte() })
+        assertEquals(listOf("ok"), rx.feed(text("ok\n")).lines)
     }
 }

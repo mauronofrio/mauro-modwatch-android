@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import it.mauronofrio.modwatch.core.LanguageTable
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.update.LanguageSetter
+import it.mauronofrio.modwatch.update.WatchJobs
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 /** Orologio > Lingua: quella attuale e, toccando, l'elenco per cambiarla. */
@@ -40,10 +42,19 @@ fun LanguageItem(address: String) {
             current = WatchHub.links[address]?.let { LanguageSetter.current(it) }
         }.onFailure { status = it.message }
     }
+    val job = WatchJobs.jobs.collectAsStateWithLifecycle().value[address]?.takeIf { it.kind == "language" }
+    LaunchedEffect(job?.result) {
+        if (job?.result != null) {
+            current = runCatching { WatchHub.links[address]?.let { LanguageSetter.current(it) } }.getOrNull() ?: current
+            status = job.result.takeIf { it.isNotEmpty() }
+            WatchJobs.dismiss(address)
+        }
+    }
+    if (job?.running == true) status = job.text
     val name = table?.languages?.firstOrNull { it.id == current }?.name
 
     Item("Lingua", status ?: name ?: "Leggo la lingua dell'orologio…",
-        onClick = if (table != null && current != null) ({ choosing = true }) else null) { if (table != null) Chevron() }
+        onClick = if (table != null && current != null && job?.running != true) ({ choosing = true }) else null) { if (table != null) Chevron() }
 
     val t = table
     if (choosing && t != null) AlertDialog(
@@ -56,10 +67,9 @@ fun LanguageItem(address: String) {
                         choosing = false
                         if (l.id == current) return@clickable
                         val link = WatchHub.links[address] ?: return@clickable
-                        scope.launch {
-                            status = "Cambio in ${l.name}…"
-                            status = runCatching { LanguageSetter.set(link, t, l.id); current = l.id; null }
-                                .getOrElse { "Non riuscito: avvicina l'orologio e riprova" }
+                        // Un lavoro alla volta per orologio: due cambi di lingua insieme rovinerebbero il file
+                        WatchJobs.run(address, "language", "Cambio in ${l.name}…", { "Non riuscito: avvicina l'orologio e riprova" }) {
+                            LanguageSetter.set(link, t, l.id); ""
                         }
                     }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = l.id == current, onClick = null)

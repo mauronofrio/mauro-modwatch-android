@@ -3,6 +3,7 @@ package it.mauronofrio.modwatch.core
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FontPackTest {
@@ -26,6 +27,12 @@ class FontPackTest {
         assertNull(fontPackName(packFiles(mapOf("mwfont.json" to fontMeta("x", "X", listOf(16)).toByteArray()))))
         assertNull(fontPackName("non un font".toByteArray()))
         assertEquals("u-mioarial2", fontId("Mio Arial 2!"))
-        assertEquals(255, fontLastChar(16)); assertEquals(127, fontLastChar(56))
+        assertTrue(fontHasChar(16, 'è'.code)); assertTrue(fontHasChar(40, 'è'.code))
+        assertTrue(fontHasChar(56, '°'.code)); assertTrue(!fontHasChar(56, 'è'.code))
+        assertTrue(isFontFileName("mwfont.16w") && isFontFileName("mwfont.json") && !isFontFileName(".bootcde") && !isFontFileName("mwfont.16.js"))
+        // Un pacchetto con un file in più (es. codice di avvio) non è un font
+        assertNull(fontPackName(packFiles(files + (".bootcde" to "x".toByteArray()))))
+        assertEquals("Ç?", Regex("\"name\":\"([^\"]*)\"").find(fontMeta("u-x", "Ç😀", listOf(12)))!!.groupValues[1].let { kotlinx.serialization.json.Json.decodeFromString<String>("\"$it\"") })
+        assertEquals("abc-1", safeFontId("../abc-1"))
     }
 }

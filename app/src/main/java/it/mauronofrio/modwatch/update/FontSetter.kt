@@ -3,7 +3,7 @@ package it.mauronofrio.modwatch.update
 import android.content.Context
 import it.mauronofrio.modwatch.core.FontFile
 import it.mauronofrio.modwatch.core.unpackFiles
-import it.mauronofrio.modwatch.core.writeCommandsBase64
+import it.mauronofrio.modwatch.core.isFontFileName
 import it.mauronofrio.modwatch.link.WatchLink
 
 /**
@@ -36,26 +36,17 @@ object FontSetter {
      */
     suspend fun set(link: WatchLink, pack: ByteArray?, progress: (Float) -> Unit) {
         val files = pack?.let { unpackFiles(it).entries.sortedBy { e -> e.key == "mwfont.json" } }.orEmpty()
+        // Solo file di un font: un pacchetto preso da internet non deve poter scrivere altro sull'orologio
+        check(files.all { isFontFileName(it.key) }) { "Il pacchetto contiene file che non sono di un font" }
         link.installing = true
         try {
             link.ask(ERASE, 30_000) ?: error("L'orologio non risponde")
             val total = files.sumOf { it.value.size }.coerceAtLeast(1)
             var done = 0
             for ((name, data) in files) {
-                writeCommandsBase64(name, data).forEachIndexed { i, c ->
-                    link.sendInstall(c)
-                    if (i % 8 == 7) {
-                        link.ask("1", 30_000) ?: error("L'orologio non risponde")
-                        progress((done + minOf(data.size, (i + 1) * 768)).toFloat() / total)
-                    }
-                }
+                writeWatchFile(link, name, data, binary = true) { n -> progress((done + n).toFloat() / total) }
                 done += data.size
-                link.ask("1", 30_000) ?: error("L'orologio non risponde")
-                progress(done.toFloat() / total)
             }
-            // Verifica: tutti i file al loro posto, poi si ricarica
-            val n = link.ask("require('Storage').list(/^mwfont\\./).length", 30_000)?.toIntOrNull()
-            check(n == files.size) { "Scrittura non riuscita" }
         } catch (e: Throwable) {
             runCatching { link.ask(ERASE, 30_000) }          // niente font a metà: torna quello di serie
             throw e

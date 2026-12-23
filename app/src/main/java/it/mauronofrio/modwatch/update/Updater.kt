@@ -31,18 +31,20 @@ object Updater {
     /** Controlla l'ultima versione, al massimo una volta l'ora (o subito con [force]). */
     suspend fun refresh(force: Boolean = false) {
         if (!force && _check.value is Check.Found && System.currentTimeMillis() - checkedAt < 3_600_000) return
+        val last = _check.value as? Check.Found
         _check.value = Check.Checking
-        _check.value = runCatching { Check.Found(latest()) }.getOrElse { Check.Failed }
+        // Un controllo fallito non fa dimenticare l'ultima versione trovata (servirebbe ancora per font ed editor)
+        _check.value = runCatching { Check.Found(latest()) }.getOrElse { last ?: Check.Failed }
         checkedAt = System.currentTimeMillis()
     }
 
     suspend fun latest(): Available = withContext(Dispatchers.IO) {
-        val assets = JSONObject(String(get(LATEST))).getJSONArray("assets")
+        val assets = JSONObject(String(get(LATEST, 1_000_000))).getJSONArray("assets")
         val urls = (0 until assets.length()).associate { i ->
             assets.getJSONObject(i).let { it.getString("name") to it.getString("browser_download_url") }
         }
         val manifest = urls["modwatch-release.json"] ?: error("La versione pubblicata non ha il file modwatch-release.json")
-        val release = parseManifest(String(get(manifest))) ?: error("modwatch-release.json non valido")
+        val release = parseManifest(String(get(manifest, 1_000_000))) ?: error("modwatch-release.json non valido")
         Available(release, urls)
     }
 
@@ -51,7 +53,7 @@ object Updater {
         val out = LinkedHashMap<String, ByteArray>()
         a.release.files.forEachIndexed { i, f ->
             val url = a.urls[f.name] ?: error("Manca il file ${f.name}")
-            val data = get(url)
+            val data = get(url, f.size)
             val sha = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
             check(data.size == f.size && sha == f.sha256) { "${f.name}: file scaricato diverso da quello pubblicato" }
             out[f.name] = data
@@ -68,12 +70,11 @@ object Updater {
         val files = a.release.editor
         if (files.isEmpty()) return@withContext null
         val dir = java.io.File(ctx.filesDir, "editor/${a.release.version}")
-        if (files.all { java.io.File(dir, it.name).length() == it.size.toLong() }) return@withContext dir
+        if (files.all { java.io.File(dir, it.name).let { f -> f.length() == it.size.toLong() && sha256(f.readBytes()) == it.sha256 } }) return@withContext dir
         dir.mkdirs()
         for (f in files) {
-            val data = get(a.urls[f.asset] ?: error("Manca il file ${f.asset}"))
-            val sha = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
-            check(data.size == f.size && sha == f.sha256) { "${f.name}: file scaricato diverso da quello pubblicato" }
+            val data = get(a.urls[f.asset] ?: error("Manca il file ${f.asset}"), f.size)
+            check(data.size == f.size && sha256(data) == f.sha256) { "${f.name}: file scaricato diverso da quello pubblicato" }
             java.io.File(dir, f.name).writeBytes(data)
         }
         dir
@@ -82,8 +83,8 @@ object Updater {
     /** Il pacchetto di un font, scaricato una volta e verificato (dimensione e SHA-256). */
     suspend fun font(ctx: android.content.Context, a: Available, f: it.mauronofrio.modwatch.core.FontFile): ByteArray = withContext(Dispatchers.IO) {
         val file = java.io.File(ctx.filesDir, "fonts/${f.sha256}.bin")
-        if (file.length() == f.size.toLong()) return@withContext file.readBytes()
-        val data = get(a.urls[f.asset] ?: error("Manca il file ${f.asset}"))
+        if (file.length() == f.size.toLong()) file.readBytes().let { if (sha256(it) == f.sha256) return@withContext it }
+        val data = get(a.urls[f.asset] ?: error("Manca il file ${f.asset}"), f.size)
         val sha = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
         check(data.size == f.size && sha == f.sha256) { "${f.name}: file scaricato diverso da quello pubblicato" }
         file.parentFile?.mkdirs()
@@ -91,7 +92,10 @@ object Updater {
         data
     }
 
-    private fun get(url: String): ByteArray {
+    private fun sha256(d: ByteArray) = MessageDigest.getInstance("SHA-256").digest(d).joinToString("") { "%02x".format(it) }
+
+    /** Scarica al massimo [max] byte (di più vuol dire un file diverso da quello atteso). */
+    private fun get(url: String, max: Int): ByteArray {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
@@ -99,7 +103,17 @@ object Updater {
         c.instanceFollowRedirects = true
         try {
             check(c.responseCode == 200) { "GitHub ha risposto ${c.responseCode}" }
-            return c.inputStream.use { it.readBytes() }
+            return c.inputStream.use { s ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = s.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    check(out.size() <= max) { "File più grande del previsto" }
+                }
+                out.toByteArray()
+            }
         } finally {
             c.disconnect()
         }

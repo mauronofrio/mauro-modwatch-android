@@ -107,4 +107,12 @@ class InstallTest {
         assertEquals("Arrotondato", r.fonts.single().name)
         assertEquals(0, parseManifest("""{"app":"mauro-modwatch","version":"1.4.0","start":"a","files":[]}""")!!.fonts.size)
     }
+
+    @Test
+    fun manifestWithPathsIsRejected() {
+        assertNull(parseManifest("""{"app":"mauro-modwatch","version":"../x","start":"a","files":[]}"""))
+        assertNull(parseManifest("""{"app":"mauro-modwatch","version":"1.0.0","start":"a","files":[{"name":"../../a","size":1,"sha256":"x"}]}"""))
+        assertNull(parseManifest("""{"app":"mauro-modwatch","version":"1.0.0","start":"a","files":[],
+            "editor":[{"name":"a/b.js","asset":"editor-b.js","size":1,"sha256":"x"}]}"""))
+    }
 }

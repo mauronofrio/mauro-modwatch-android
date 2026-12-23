@@ -12,7 +12,8 @@ import it.mauronofrio.modwatch.core.FONT_BIG_SIZES
 import it.mauronofrio.modwatch.core.FONT_TEXT_SIZES
 import it.mauronofrio.modwatch.core.Glyph
 import it.mauronofrio.modwatch.core.fontId
-import it.mauronofrio.modwatch.core.fontLastChar
+import it.mauronofrio.modwatch.core.fontHasChar
+import it.mauronofrio.modwatch.core.safeFontId
 import it.mauronofrio.modwatch.core.fontMeta
 import it.mauronofrio.modwatch.core.fontPackName
 import it.mauronofrio.modwatch.core.packFiles
@@ -32,8 +33,8 @@ object UserFonts {
 
     private fun dir(ctx: Context) = File(ctx.filesDir, "userfonts").apply { mkdirs() }
 
-    private fun idOf(pack: ByteArray) = unpackFiles(pack)["mwfont.json"]?.toString(Charsets.ISO_8859_1)
-        ?.let { Regex("\"id\":\"([^\"]*)\"").find(it)?.groupValues?.get(1) }
+    private fun idOf(pack: ByteArray) = safeFontId(unpackFiles(pack)["mwfont.json"]?.toString(Charsets.ISO_8859_1)
+        ?.let { Regex("\"id\":\"([^\"]*)\"").find(it)?.groupValues?.get(1) })
 
     fun list(ctx: Context): List<Font> = dir(ctx).listFiles { f -> f.extension == "bin" }.orEmpty().mapNotNull { f ->
         val pack = runCatching { f.readBytes() }.getOrNull() ?: return@mapNotNull null
@@ -45,8 +46,18 @@ object UserFonts {
 
     /** Aggiunge il font del file scelto e lo restituisce. */
     suspend fun add(ctx: Context, uri: Uri): Font = withContext(Dispatchers.Default) {
-        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("File non leggibile")
-        check(bytes.size < 8_000_000) { "File troppo grande" }
+        // Al massimo 8 MB, letti a pezzi: un file enorme non deve esaurire la memoria
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { s ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = s.read(buf)
+                if (n < 0) break
+                out.write(buf, 0, n)
+                check(out.size() < 8_000_000) { "File troppo grande" }
+            }
+            out.toByteArray()
+        } ?: error("File non leggibile")
         val pack = if (fontPackName(bytes) != null) bytes else {
             val name = displayName(ctx, uri)?.substringBeforeLast('.')?.take(24)?.ifBlank { null } ?: "Font"
             fromTtf(ctx, bytes, name)
@@ -83,7 +94,7 @@ object UserFonts {
                 }
                 paint.textSize = size
                 val base = (0.78 * h).roundToInt().toFloat()
-                val glyphs = (32..fontLastChar(h)).map { c -> glyph(paint, c.toChar().toString(), h, base, r) }
+                val glyphs = (32..255).map { c -> if (fontHasChar(h, c)) glyph(paint, c.toChar().toString(), h, base, r) else emptyList() }
                 val (bin, w) = packFontSize(h, glyphs)
                 files["mwfont.$h"] = bin
                 files["mwfont.${h}w"] = w

@@ -65,6 +65,9 @@ fun EditorScreen(address: String, onBack: () -> Unit) {
                     // la lingua è in Orologio > Lingua, crearli e modificarli spetterà a un programma per PC
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView, url: String?) = view.evaluateJavascript(APP_MODE, null)
+                        // Solo i file dell'editor: il ponte con l'orologio (ModWatchApp) non va mai a pagine di altri
+                        override fun shouldOverrideUrlLoading(view: WebView, req: android.webkit.WebResourceRequest) =
+                            !req.url.toString().startsWith(d.toURI().toString())
                     }
                     loadUrl(File(d, "index.html").toURI().toString())
                 }
