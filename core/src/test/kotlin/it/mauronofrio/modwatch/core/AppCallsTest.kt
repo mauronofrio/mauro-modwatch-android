@@ -49,4 +49,17 @@ class AppCallsTest {
         assertEquals(mapOf("t" to "call", "cmd" to "end"), r.removed("k"))
         assertNull(r.ringingKey)
     }
+
+    @Test
+    fun theDeclineButtonIsFoundInEveryLanguageOfTheApp() {
+        for ((answer, decline) in listOf("Contestar" to "Rechazar", "Répondre" to "Refuser", "Accepter" to "Décliner", "Annehmen" to "Ablehnen",
+            "Atender" to "Recusar", "Aceitar" to "Rejeitar", "Ответить" to "Отклонить", "接听" to "拒绝", "応答" to "拒否", "応答する" to "応答拒否"))
+            assertEquals(decline, 1, declineAction(listOf(answer, decline)))
+    }
+
+    @Test
+    fun buttonsThatAnswerAreNeverPressed() {
+        assertNull(declineAction(listOf("Termina e rispondi")))
+        assertEquals(1, declineAction(listOf("End call & answer", "Decline")))
+    }
 }

@@ -26,10 +26,18 @@ fun kindOf(n: CallNotification): CallKind? = when {
     else -> CallKind.ONGOING
 }
 
-private val decline = Regex("rifiut|declin|reject|ignor|riaggancia|hang ?up|termina|end call", RegexOption.IGNORE_CASE)
+// Nelle lingue dell'app: italiano, inglese, spagnolo, francese, tedesco, portoghese, russo, cinese, giapponese
+private val decline = Regex("rifiut|declin|reject|ignor|riaggancia|hang ?up|termina|end call|rechaz|colgar|refus|déclin|rejet|raccroch|" +
+    "ablehn|abweis|auflegen|recus|rejeit|desligar|encerrar|отклон|сброс|заверш|拒绝|拒絕|挂断|掛斷|拒否|切断", RegexOption.IGNORE_CASE)
+private val answer = Regex("rispond|answer|accept|accett|respond|contest|acept|répond|annehm|antwort|atender|aceit|ответ|принять|接听|接聽|接受",
+    RegexOption.IGNORE_CASE)
 
-/** Quale pulsante rifiuta la chiamata, dalle parole del titolo. */
-fun declineAction(titles: List<String>): Int? = titles.indexOfFirst { decline.containsMatchIn(it) }.takeIf { it >= 0 }
+/**
+ * Quale pulsante rifiuta la chiamata, dalle parole del titolo. Serve solo alle app che non usano lo stile di chiamata
+ * di Android. Un pulsante che nomina anche la risposta ("Termina e rispondi") non va mai premuto.
+ */
+fun declineAction(titles: List<String>): Int? =
+    titles.indexOfFirst { decline.containsMatchIn(it) && !answer.containsMatchIn(it) }.takeIf { it >= 0 }
 
 /** Una chiamata delle app alla volta verso l'orologio, con l'app da cui arriva ([CallNotification.app], da cui l'icona). */
 class AppCalls {

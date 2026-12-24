@@ -3,6 +3,7 @@ package it.mauronofrio.modwatch.notify
 import it.mauronofrio.modwatch.link.EmojiText
 import android.app.KeyguardManager
 import android.app.Notification
+import android.app.PendingIntent
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -20,6 +21,7 @@ import it.mauronofrio.modwatch.core.PhoneNotification
 import it.mauronofrio.modwatch.core.gb
 import it.mauronofrio.modwatch.core.messageText
 import androidx.core.app.NotificationCompat
+import androidx.core.os.BundleCompat
 import it.mauronofrio.modwatch.core.watchAppName
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.music.MusicMonitor
@@ -77,7 +79,8 @@ class NotifListener : NotificationListenerService() {
                 key = sbn.key, pkg = sbn.packageName, app = watchAppName(sbn.packageName, appName(this, sbn.packageName)), caller = caller,
                 category = n.category, callType = n.extras.getInt("android.callType", 0),
                 fullScreen = n.fullScreenIntent != null, actions = n.actions?.map { it.title?.toString().orEmpty() } ?: emptyList()
-            ), n.actions?.map { it.actionIntent } ?: emptyList())
+            ), n.actions?.map { it.actionIntent } ?: emptyList(),
+                BundleCompat.getParcelable(n.extras, "android.declineIntent", PendingIntent::class.java))
         }
         AppSettings.markSeen(this, sbn.packageName)
         // Ogni orologio ha le sue scelte: si inoltra a chi la vuole

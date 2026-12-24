@@ -95,12 +95,13 @@ object CallMonitor {
         return pkg == t.defaultDialerPackage || pkg == t.systemDialerPackage || pkg == "com.android.server.telecom"
     }
 
-    fun appCallPosted(ctx: Context, n: CallNotification, actions: List<PendingIntent?>) {
+    /** [decline]: il rifiuto dichiarato dalla notifica (stile di chiamata di Android), uguale in ogni lingua. */
+    fun appCallPosted(ctx: Context, n: CallNotification, actions: List<PendingIntent?>, decline: PendingIntent?) {
         app = ctx.applicationContext
         val m = appCalls.posted(n)
         // Solo gli orologi che vogliono le chiamate di quest'app; la fine va a tutti (chi non l'aveva la ignora)
         if (m?.get("cmd") == "incoming" && WatchStore.all(app).none { it.enabled && it.wantsCall(n.pkg) }) return
-        if (appCalls.ringingKey == n.key) declineIntent = declineAction(n.actions)?.let { actions.getOrNull(it) }
+        if (appCalls.ringingKey == n.key) declineIntent = decline ?: declineAction(n.actions)?.let { actions.getOrNull(it) }
         send(m) { it.wantsCall(n.pkg) || m?.get("cmd") != "incoming" }
     }
 
