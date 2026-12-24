@@ -35,11 +35,17 @@ import kotlinx.coroutines.launch
 fun BackupSection(address: String, connected: Boolean) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf<String?>(null) }
+    // Esito di ciascuna voce, sotto la voce che l'ha prodotto
+    var saved by remember { mutableStateOf<String?>(null) }
+    var restored by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<WatchBackup?>(null) }
-    val job = WatchJobs.jobs.collectAsStateWithLifecycle().value[address]?.takeIf { it.kind == "backup" }
+    val job = WatchJobs.jobs.collectAsStateWithLifecycle().value[address]?.takeIf { it.kind == "backup" || it.kind == "restore" }
     LaunchedEffect(job?.result) {
-        if (job?.result != null) { status = job.result.takeIf { it.isNotEmpty() }; WatchJobs.dismiss(address) }
+        if (job?.result != null) {
+            val r = job.result.takeIf { it.isNotEmpty() }
+            if (job.kind == "restore") restored = r else saved = r
+            WatchJobs.dismiss(address)
+        }
     }
     val busy = job?.running == true
     val link = { if (connected) WatchHub.links[address] else null }
@@ -53,17 +59,17 @@ fun BackupSection(address: String, connected: Boolean) {
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             pending = WatchBackups.read(ctx, uri)
-            if (pending == null) status = tr(R.string.backup_invalid)
+            restored = if (pending == null) tr(R.string.backup_invalid) else null
         }
     }
 
     Section(tr(R.string.backup)) {
-        Item(tr(R.string.backup_export), if (busy && job?.text != tr(R.string.backup_restoring)) job?.text else status ?: tr(R.string.backup_export_sub),
+        Item(tr(R.string.backup_export), if (busy && job?.kind == "backup") job.text else saved ?: tr(R.string.backup_export_sub),
             onClick = if (busy) null else ({
                 val name = (WatchStore.get(ctx, address)?.name ?: "orologio").replace(Regex("[^A-Za-z0-9_-]+"), "-")
                 create.launch("mauro-modwatch-$name-${LocalDate.now()}.zip")
             })) { if (!busy) Chevron() }
-        Item(tr(R.string.backup_restore), tr(R.string.backup_restore_sub),
+        Item(tr(R.string.backup_restore), if (busy && job?.kind == "restore") job.text else restored ?: tr(R.string.backup_restore_sub),
             onClick = if (busy) null else ({ open.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) })) { if (!busy) Chevron() }
     }
 
@@ -76,7 +82,7 @@ fun BackupSection(address: String, connected: Boolean) {
             text = { Text(tr(R.string.backup_restore_text)) },
             confirmButton = { TextButton(onClick = {
                 pending = null
-                WatchJobs.run(address, "backup", tr(R.string.backup_restoring), { tr(R.string.failed_move_closer) }) { p ->
+                WatchJobs.run(address, "restore", tr(R.string.backup_restoring), { tr(R.string.failed_move_closer) }) { p ->
                     val withWatch = WatchBackups.restore(ctx, address, b, link()) { f, t -> p(f, t) }
                     if (withWatch || b.watchFiles.isEmpty()) tr(R.string.backup_restored) else tr(R.string.backup_restored_no_watch)
                 }

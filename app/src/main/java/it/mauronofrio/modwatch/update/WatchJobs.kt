@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
  * mescolerebbero i pezzi dei file). Le schermate ne mostrano lo stato.
  */
 object WatchJobs {
-    /** [kind]: "install", "font", "language". [result]: messaggio finale (null mentre lavora). */
+    /** [kind]: "install", "font", "language", "backup", "restore". [result]: messaggio finale (null mentre lavora). */
     data class Job(val kind: String, val text: String, val progress: Float? = null, val result: String? = null) {
         val running get() = result == null
     }
