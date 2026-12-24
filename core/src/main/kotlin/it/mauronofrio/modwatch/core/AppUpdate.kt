@@ -11,8 +11,20 @@ import kotlinx.serialization.json.contentOrNull
 
 /** Tutte le versioni con le loro note: quando una versione non ha la sua pagina. */
 const val APP_RELEASES_PAGE = "https://github.com/mauronofrio/mauro-modwatch-android/releases"
-/** API pubblica, senza account (60 richieste l'ora per indirizzo: una per apertura dell'app basta e avanza). */
+/** API pubblica, senza account (60 richieste l'ora per indirizzo: una ogni 6 ore basta e avanza). */
 const val APP_LATEST_RELEASE = "https://api.github.com/repos/mauronofrio/mauro-modwatch-android/releases/latest"
+
+private const val CHECK_AGAIN_MS = 6 * 3_600_000L
+private const val RETRY_MS = 2 * 60_000L
+
+/**
+ * È ora di controllare? Ogni 6 ore dopo un controllo riuscito ([lastOk]), dopo 2 minuti se non è riuscito ([lastTry]):
+ * il servizio tiene viva l'app per giorni, quindi "una volta per avvio" non basterebbe.
+ */
+fun updateCheckDue(now: Long, lastOk: Long?, lastTry: Long?): Boolean {
+    fun recent(t: Long?, ms: Long) = t != null && now - t in 0 until ms
+    return !recent(lastOk, CHECK_AGAIN_MS) && !recent(lastTry, RETRY_MS)
+}
 
 /** L'ultima versione pubblicata: [downloadUrl] è l'APK, o la pagina della versione se non ce l'ha; [notesUrl] la pagina con le novità. */
 data class LatestRelease(val version: String, val downloadUrl: String, val notesUrl: String)

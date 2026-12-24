@@ -31,4 +31,18 @@ class AppUpdateTest {
         assertFalse(isNewerVersion(current = "1.2.0", latest = "v1.1.9+5"))
         assertFalse(isNewerVersion(current = "1.0.0", latest = "boh"))
     }
+
+    @Test
+    fun checksAgainAfterAWhileAndSoonerIfItFailed() {
+        val min = 60_000L; val now = 1_000_000_000L
+        assertTrue(updateCheckDue(now, null, null))
+        assertFalse(updateCheckDue(now, lastOk = now - 60 * min, lastTry = now - 60 * min))
+        assertTrue(updateCheckDue(now, lastOk = now - 6 * 60 * min, lastTry = now - 6 * 60 * min))
+        // Senza rete: si riprova riaprendo l'app, ma non a raffica
+        assertFalse(updateCheckDue(now, lastOk = null, lastTry = now - 1 * min))
+        assertTrue(updateCheckDue(now, lastOk = null, lastTry = now - 2 * min))
+        assertTrue(updateCheckDue(now, lastOk = now - 7 * 60 * min, lastTry = now - 2 * min))
+        // Ora del telefono spostata indietro
+        assertTrue(updateCheckDue(now, lastOk = now + min, lastTry = now + min))
+    }
 }

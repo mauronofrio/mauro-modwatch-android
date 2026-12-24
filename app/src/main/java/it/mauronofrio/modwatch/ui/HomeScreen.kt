@@ -48,7 +48,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import it.mauronofrio.modwatch.R
 import it.mauronofrio.modwatch.WatchStore
 import it.mauronofrio.modwatch.core.WatchInfo
@@ -70,13 +73,18 @@ fun HomeScreen(pairing: Pairing, onOpen: (String) -> Unit, onSettings: () -> Uni
     val ctx = LocalContext.current
     val states by WatchHub.states.collectAsStateWithLifecycle()
     val check by Updater.check.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { Updater.refresh() }
+    // A ogni ritorno in primo piano: il servizio tiene viva l'app per giorni (i due controlli si limitano da soli)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { Updater.refresh() } }
     // Aggiornamento dell'app: la finestra si apre da sola una volta, poi resta l'icona in alto
     val appUpdate by AppUpdater.update.collectAsStateWithLifecycle()
     var showAppUpdate by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        AppUpdater.checkOnce(ctx)
-        if (AppUpdater.update.value != null && !AppUpdater.offered) { AppUpdater.offered = true; showAppUpdate = true }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            AppUpdater.refresh(ctx)
+            val latest = AppUpdater.update.value?.latest
+            if (latest != null && latest != AppUpdater.offered) { AppUpdater.offered = latest; showAppUpdate = true }
+        }
     }
     appUpdate?.let { u -> if (showAppUpdate) AppUpdateDialog(u) { showAppUpdate = false } }
     var watches by remember { mutableStateOf(WatchStore.all(ctx)) }
