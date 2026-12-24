@@ -99,6 +99,7 @@
     <string name="update_to">Update to %1$s</string>
     <string name="start_modwatch">Start Mauro ModWatch</string>
     <string name="start_modwatch_sub">If the watch shows another screen</string>
+    <string name="modwatch_started">Mauro ModWatch started.</string>
     <string name="autostart">Start automatically</string>
     <string name="autostart_reading">Reading the watch\'s setting…</string>
     <string name="autostart_on">Starts when the watch turns on</string>
@@ -210,6 +211,7 @@
     <string name="forgotten">Watch forgotten</string>
     <string name="forgotten_text1">"It stays paired with the phone in Android\'s Bluetooth settings. "</string>
     <string name="forgotten_text2">If you no longer use it, you can remove it there too.</string>
+    <string name="open_bluetooth">Open Bluetooth</string>
     <string name="done">Done</string>
     <string name="weather_update_failed">Update failed: are you online?</string>
     <string name="location_unavailable">Location unavailable: is location turned on?</string>

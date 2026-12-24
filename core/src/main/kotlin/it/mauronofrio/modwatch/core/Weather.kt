@@ -30,7 +30,10 @@ fun skyByte(wmo: Int): Int = when (wmo) {
     else -> (6 shl 5) or 3
 }
 
-/** Descrizione in italiano del codice WMO. */
+/** La lingua dei nomi dei luoghi: quella dell'app, o l'inglese se le sue lettere l'orologio non sa disegnarle. */
+fun placeLanguage(app: String): String = if (app in setOf("it", "en", "es", "fr", "de", "pt")) app else "en"
+
+/** Descrizione in italiano del codice WMO: ModWatch la traduce nella lingua dell'orologio. */
 fun skyText(wmo: Int): String = when (wmo) {
     0 -> "Sereno"
     1 -> "Quasi sereno"

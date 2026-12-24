@@ -98,6 +98,7 @@
     <string name="update_to">Atualizar para %1$s</string>
     <string name="start_modwatch">Iniciar Mauro ModWatch</string>
     <string name="start_modwatch_sub">Se o relógio estiver em outra tela</string>
+    <string name="modwatch_started">Mauro ModWatch iniciado.</string>
     <string name="autostart">Início automático</string>
     <string name="autostart_reading">Lendo a configuração do relógio…</string>
     <string name="autostart_on">Inicia quando o relógio liga</string>
@@ -209,6 +210,7 @@
     <string name="forgotten">Relógio esquecido</string>
     <string name="forgotten_text1">"Ele continua pareado ao celular nas configurações de Bluetooth do Android. "</string>
     <string name="forgotten_text2">Se não usar mais, pode removê-lo de lá também.</string>
+    <string name="open_bluetooth">Abrir Bluetooth</string>
     <string name="done">Concluído</string>
     <string name="weather_update_failed">Falha na atualização: há internet?</string>
     <string name="location_unavailable">Localização indisponível: a localização está ativada?</string>

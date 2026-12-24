@@ -79,6 +79,8 @@ object Updater {
             check(data.size == f.size && sha256(data) == f.sha256) { tr(R.string.file_differs, f.name) }
             java.io.File(dir, f.name).writeBytes(data)
         }
+        // Questa è completa: le versioni precedenti non servono più
+        dir.parentFile?.listFiles()?.filter { it != dir }?.forEach { it.deleteRecursively() }
         dir
     }
 

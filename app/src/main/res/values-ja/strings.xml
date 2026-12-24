@@ -98,6 +98,7 @@
     <string name="update_to">%1$s にアップデート</string>
     <string name="start_modwatch">Mauro ModWatch を起動</string>
     <string name="start_modwatch_sub">時計に別の画面が表示されている場合</string>
+    <string name="modwatch_started">Mauro ModWatch を起動しました。</string>
     <string name="autostart">自動起動</string>
     <string name="autostart_reading">時計の設定を読み取り中…</string>
     <string name="autostart_on">時計の起動時に開始します</string>
@@ -209,6 +210,7 @@
     <string name="forgotten">時計を削除しました</string>
     <string name="forgotten_text1">Android の Bluetooth 設定ではペアリングされたままです。</string>
     <string name="forgotten_text2">使わない場合は、そこからも削除できます。</string>
+    <string name="open_bluetooth">Bluetooth を開く</string>
     <string name="done">完了</string>
     <string name="weather_update_failed">更新に失敗しました：インターネットに接続していますか？</string>
     <string name="location_unavailable">位置情報を取得できません：位置情報はオンですか？</string>

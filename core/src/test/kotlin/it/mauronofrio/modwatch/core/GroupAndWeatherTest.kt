@@ -48,4 +48,10 @@ class GroupAndWeatherTest {
         assertEquals(listOf(80, 5), (0 until n).map { b[o + 5 * n + it].toInt() })
         assertEquals(o + 6 * n, b.size)
     }
+
+    @Test
+    fun placeNamesUseLettersTheWatchCanDraw() {
+        assertEquals("de", placeLanguage("de")); assertEquals("pt", placeLanguage("pt"))
+        for (l in listOf("ru", "zh", "ja", "")) assertEquals("en", placeLanguage(l))
+    }
 }

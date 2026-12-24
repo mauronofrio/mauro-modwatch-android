@@ -98,6 +98,7 @@
     <string name="update_to">Обновить до %1$s</string>
     <string name="start_modwatch">Запустить Mauro ModWatch</string>
     <string name="start_modwatch_sub">Если на часах другой экран</string>
+    <string name="modwatch_started">Mauro ModWatch запущен.</string>
     <string name="autostart">Автозапуск</string>
     <string name="autostart_reading">Читаю настройку часов…</string>
     <string name="autostart_on">Запускается при включении часов</string>
@@ -209,6 +210,7 @@
     <string name="forgotten">Часы забыты</string>
     <string name="forgotten_text1">"Часы остаются сопряжены с телефоном в настройках Bluetooth Android. "</string>
     <string name="forgotten_text2">Если они больше не нужны, удалите их и там.</string>
+    <string name="open_bluetooth">Открыть Bluetooth</string>
     <string name="done">Готово</string>
     <string name="weather_update_failed">Не удалось обновить: есть ли интернет?</string>
     <string name="location_unavailable">Местоположение недоступно: включена ли геолокация?</string>

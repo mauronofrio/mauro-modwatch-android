@@ -84,8 +84,13 @@ object MusicMonitor {
         if (js.substringBefore(",position") != lastState.substringBefore(",position")) { lastState = js; WatchHub.send(js) }
     }
 
-    /** Un comando dall'orologio. */
+    /** Un comando dall'orologio; "info": ha appena aperto Musica e non sa che brano c'è. */
     fun command(ctx: Context, cmd: String) = main.post {
+        if (cmd == "info") {
+            lastInfo = ""; lastState = ""
+            sendInfo(); sendState()
+            return@post
+        }
         val t = controller?.transportControls
         // Nessun lettore attivo: il tasto multimediale va all'ultimo usato, che Android riavvia (come le cuffie)
         if (t == null) {

@@ -10,23 +10,30 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.Ringtone
 import android.media.RingtoneManager
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import it.mauronofrio.modwatch.R
 
 /**
  * "Trova il telefono" dall'orologio: suona come una sveglia (quindi anche in silenzioso) e vibra,
- * finché non lo si ferma dalla notifica o dall'orologio.
+ * finché non lo si ferma dalla notifica o dall'orologio, al massimo [LIMIT_MS] (l'orologio può scollegarsi prima
+ * di dire basta).
  */
 object FindPhone {
     private const val CHANNEL = "trova"
     private const val ID = 3000
+    private const val LIMIT_MS = 2 * 60_000L
     private var ringtone: Ringtone? = null
+    private val main = Handler(Looper.getMainLooper())
 
     @Synchronized
     fun set(ctx: Context, on: Boolean) = if (on) start(ctx.applicationContext) else stop(ctx.applicationContext)
 
     private fun start(ctx: Context) {
+        main.removeCallbacksAndMessages(null)
+        main.postDelayed({ set(ctx, false) }, LIMIT_MS)
         if (ringtone?.isPlaying == true) return
         val uri = RingtoneManager.getActualDefaultRingtoneUri(ctx, RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
@@ -51,6 +58,7 @@ object FindPhone {
     }
 
     private fun stop(ctx: Context) {
+        main.removeCallbacksAndMessages(null)
         ringtone?.stop()
         ringtone = null
         ctx.getSystemService(VibratorManager::class.java).defaultVibrator.cancel()

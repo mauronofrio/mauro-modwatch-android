@@ -115,7 +115,7 @@ fun ModWatchSection(address: String, installed: String?, connected: Boolean) {
             LanguageItem(address)
             FontItem(address)
             Item(tr(R.string.start_modwatch), tr(R.string.start_modwatch_sub), onClick = {
-                WatchHub.sendTo(address, "load(\"modwatch.app.js\")"); notice = "Mauro ModWatch avviato."
+                WatchHub.sendTo(address, "load(\"modwatch.app.js\")"); notice = tr(R.string.modwatch_started)
             }) { Chevron() }
             Item(tr(R.string.autostart), when (autostart) {
                 null -> tr(R.string.autostart_reading)

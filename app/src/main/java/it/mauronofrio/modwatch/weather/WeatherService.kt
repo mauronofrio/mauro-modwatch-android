@@ -10,10 +10,12 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
 import android.Manifest
+import it.mauronofrio.modwatch.App
 import it.mauronofrio.modwatch.AppSettings
 import it.mauronofrio.modwatch.core.Day
 import it.mauronofrio.modwatch.core.Weather
 import it.mauronofrio.modwatch.core.gb
+import it.mauronofrio.modwatch.core.placeLanguage
 import it.mauronofrio.modwatch.core.weatherMessage
 import it.mauronofrio.modwatch.link.WatchHub
 import kotlinx.coroutines.CoroutineScope
@@ -91,11 +93,13 @@ object WeatherService {
             c.getInt("weather_code"), c.getDouble("wind_speed_10m"), name, days)
     }
 
+    private fun language() = placeLanguage(App.ctx.resources.configuration.locales[0].language)
+
     /** Città trovate per nome (Open-Meteo geocoding). */
     data class Place(val name: String, val detail: String, val lat: Double, val lon: Double)
 
     suspend fun search(query: String): List<Place> = withContext(Dispatchers.IO) {
-        val url = "https://geocoding-api.open-meteo.com/v1/search?count=5&language=it&format=json&name=" + URLEncoder.encode(query, "UTF-8")
+        val url = "https://geocoding-api.open-meteo.com/v1/search?count=5&language=${language()}&format=json&name=" + URLEncoder.encode(query, "UTF-8")
         val r = JSONObject(get(url)).optJSONArray("results") ?: return@withContext emptyList()
         (0 until r.length()).map { i ->
             val o = r.getJSONObject(i)
@@ -118,7 +122,7 @@ object WeatherService {
         val name = withContext(Dispatchers.IO) {
             runCatching {
                 @Suppress("DEPRECATION")
-                Geocoder(ctx, Locale.ITALIAN).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()?.locality
+                Geocoder(ctx, Locale.forLanguageTag(language())).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()?.locality
             }.getOrNull()
         }
         return Place(name ?: tr(R.string.current_location), "", loc.latitude, loc.longitude)

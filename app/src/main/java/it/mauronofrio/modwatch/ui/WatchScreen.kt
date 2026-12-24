@@ -237,7 +237,7 @@ fun WatchScreen(address: String, pairing: Pairing, onBack: () -> Unit, onNotific
                 tr(R.string.forgotten_text2))
         },
         confirmButton = {
-            TextButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); onBack() }) { Text("Apri Bluetooth") }
+            TextButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); onBack() }) { Text(tr(R.string.open_bluetooth)) }
         },
         dismissButton = { TextButton(onClick = onBack) { Text(tr(R.string.done)) } }
     )

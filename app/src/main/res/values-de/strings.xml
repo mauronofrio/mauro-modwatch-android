@@ -98,6 +98,7 @@
     <string name="update_to">Auf %1$s aktualisieren</string>
     <string name="start_modwatch">Mauro ModWatch starten</string>
     <string name="start_modwatch_sub">Wenn die Uhr einen anderen Bildschirm zeigt</string>
+    <string name="modwatch_started">Mauro ModWatch gestartet.</string>
     <string name="autostart">Automatisch starten</string>
     <string name="autostart_reading">Einstellung der Uhr wird gelesen…</string>
     <string name="autostart_on">Startet beim Einschalten der Uhr</string>
@@ -209,6 +210,7 @@
     <string name="forgotten">Uhr vergessen</string>
     <string name="forgotten_text1">"Sie bleibt in den Bluetooth-Einstellungen von Android mit dem Handy gekoppelt. "</string>
     <string name="forgotten_text2">Wenn du sie nicht mehr nutzt, kannst du sie auch dort entfernen.</string>
+    <string name="open_bluetooth">Bluetooth öffnen</string>
     <string name="done">Fertig</string>
     <string name="weather_update_failed">Aktualisierung fehlgeschlagen: Bist du online?</string>
     <string name="location_unavailable">Standort nicht verfügbar: Ist die Standortermittlung an?</string>
