@@ -31,10 +31,6 @@ class MessagesTest {
     fun gbWritesBooleans() = assertEquals("GB({t:\"x\",on:true})", gb(linkedMapOf("t" to "x", "on" to true)))
 
     @Test
-    fun setTimeSendsWholeSecondsAndTimezone() =
-        assertTrue(setTime(1_700_000_000_500, 1.0).startsWith("setTime(1700000000);E.setTimeZone(1.0);"))
-
-    @Test
     fun statusMessage() = assertEquals(WatchMessage.Status(87, true), parseLine("{\"t\":\"status\",\"bat\":87,\"chg\":1}"))
 
     @Test

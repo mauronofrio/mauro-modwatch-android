@@ -29,12 +29,14 @@ import it.mauronofrio.modwatch.core.command
 import it.mauronofrio.modwatch.core.parseLine
 import it.mauronofrio.modwatch.core.requestStatus
 import it.mauronofrio.modwatch.core.setTime
+import it.mauronofrio.modwatch.core.watchZone
 import it.mauronofrio.modwatch.core.query
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import android.bluetooth.BluetoothStatusCodes
 import android.os.Looper
-import java.util.TimeZone
+import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.UUID
@@ -164,6 +166,7 @@ class WatchLink(private val context: Context, private val address: String) {
         rx = null
         packetSize = 20
         h.removeCallbacks(setupTimeout)
+        h.removeCallbacks(zoneCheck)
         health.stop()
         queue.interrupt()             // i comandi non ancora inviati restano per il prossimo collegamento
         rxParser.reset()
@@ -228,12 +231,36 @@ class WatchLink(private val context: Context, private val address: String) {
         failures = 0
         h.removeCallbacks(setupTimeout)
         WatchHub.update(address) { it.copy(connection = Connection.CONNECTED) }
-        val now = System.currentTimeMillis()
-        queue.add(command(setTime(now, TimeZone.getDefault().getOffset(now) / 3_600_000.0)))
+        sendTime()
         queue.add(command(requestStatus()))
-        WatchHub.update(address) { it.copy(timeSynced = now) }
         pump()
+        h.postDelayed(zoneCheck, ZONE_CHECK_MS)
         health.start()
+    }
+
+    private var sentZone = ""
+
+    private fun sendTime() {
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        sentZone = watchZone(zone, Instant.ofEpochMilli(now))
+        queue.add(command(setTime(now, zone)))
+        WatchHub.update(address) { it.copy(timeSynced = now) }
+    }
+
+    /** Ora o fuso del telefono cambiati (viaggio, impostazioni): l'orologio collegato lo sa subito. */
+    fun timeChanged() = h.post {
+        if (!ready || installing) return@post       // al collegamento, e dopo un'installazione, l'ora si manda comunque
+        sendTime()
+        pump()
+    }
+
+    // Dove l'ora legale non segue una regola annuale l'orologio non può cambiare da solo: glielo si dice
+    private val zoneCheck = object : Runnable {
+        override fun run() {
+            h.postDelayed(this, ZONE_CHECK_MS)
+            if (watchZone(ZoneId.systemDefault(), Instant.now()) != sentZone) timeChanged()
+        }
     }
 
     private val callback = object : BluetoothGattCallback() {
@@ -303,5 +330,8 @@ class WatchLink(private val context: Context, private val address: String) {
         }
     }
 
-    private companion object { const val TAG = "WatchLink" }
+    private companion object {
+        const val TAG = "WatchLink"
+        const val ZONE_CHECK_MS = 20 * 60_000L
+    }
 }

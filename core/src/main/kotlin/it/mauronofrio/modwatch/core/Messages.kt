@@ -52,15 +52,6 @@ fun gb(fields: Map<String, Any?>): String =
     }
 
 /**
- * Ora e fuso orario. Il fuso si salva anche nelle impostazioni del Bangle (solo se cambiato,
- * per non consumare la flash), così resta giusto dopo un riavvio.
- */
-fun setTime(epochMs: Long, tzHours: Double): String =
-    "setTime(${epochMs / 1000});E.setTimeZone($tzHours);" +
-        "(function(){var S=require(\"Storage\"),s=S.readJSON(\"setting.json\",1);" +
-        "if(s&&s.timezone!==$tzHours){s.timezone=$tzHours;S.writeJSON(\"setting.json\",s);}})();"
-
-/**
  * Chiede all'orologio versione e batteria. ModWatch le manda da solo al collegamento, ma prima che
  * il telefono sia pronto ad ascoltare: così arrivano sempre, appena il canale è aperto.
  */

@@ -10,7 +10,7 @@ import it.mauronofrio.modwatch.core.writeCommands
 import it.mauronofrio.modwatch.link.WatchLink
 import android.util.Log
 import kotlinx.coroutines.delay
-import java.util.TimeZone
+import java.time.ZoneId
 
 /**
  * Installa ModWatch su un orologio collegato, come lo strumento del PC (tools/watch.py push):
@@ -26,7 +26,7 @@ object Installer {
             link.sendInstall("reset()")
             delay(1500)
             val now = System.currentTimeMillis()
-            link.sendInstall(setTime(now, TimeZone.getDefault().getOffset(now) / 3_600_000.0))
+            link.sendInstall(setTime(now, ZoneId.systemDefault()))
             link.ask("1")
             val total = files.values.sumOf { it.size }.coerceAtLeast(1)
             var done = 0

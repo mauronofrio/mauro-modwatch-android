@@ -49,7 +49,8 @@ class HealthTest {
 
     @Test
     fun requestsAndHeartRateCommands() {
-        assertEquals("""GB({t:"mwhealth",from:1766350800000})""", healthRequest(1766350800000))
+        // L'istante lo calcola l'orologio, con il suo fuso: i mesi di JavaScript partono da 0
+        assertEquals("""GB({t:"mwhealth",from:+new Date(2026,11,21,22,10)})""", healthRequest(day.atTime(22, 10)))
         assertEquals("hrSet(20)", hrSetCommand(20))
         assertEquals(listOf(0, 5, 10, 20, 30, 60), HR_CHOICES)
         assertEquals("goalSet(10500)", goalSetCommand(10500))
@@ -112,5 +113,19 @@ class HealthTest {
         assertEquals(a, merge(b, a))
         assertEquals(b, merge(null, b))
         assertTrue(merge(a, a.copy(bpmMin = 1)).bpmMin == 1)
+    }
+
+    @Test
+    fun asksFromTheBlockAfterTheLastOne() {
+        val now = day.atTime(14, 25)
+        assertEquals(day.atTime(14, 10), healthFrom(day.atTime(14, 0), day.atTime(14, 15), now))
+        assertEquals(day.atTime(14, 10), healthFrom(day.atTime(14, 0), null, now))
+        assertEquals(now.minusDays(7), healthFrom(null, null, now))
+    }
+
+    @Test
+    fun afterTravellingWestTheRepeatedHoursAreAskedAgain() {
+        // Ultimo blocco alle 15:00 di Roma; atterrando a New York l'ultima richiesta riuscita era alle 9:15 locali
+        assertEquals(day.atTime(9, 10), healthFrom(day.atTime(15, 0), day.atTime(9, 15), day.atTime(17, 0)))
     }
 }

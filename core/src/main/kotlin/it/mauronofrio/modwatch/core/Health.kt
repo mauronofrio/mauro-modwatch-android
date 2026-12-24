@@ -3,6 +3,7 @@ package it.mauronofrio.modwatch.core
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 
 // Salute: l'orologio registra un blocco ogni 10 minuti (formato HEALTH2 del sistema del Bangle),
 // il telefono li chiede (mwhealth), li conserva e ne fa giorni, mesi, anni e notti.
@@ -16,8 +17,23 @@ data class HealthBlock(
     val start: LocalDateTime, val steps: Int, val bpmMin: Int, val bpmMax: Int, val movement: Int, val activity: Int,
 )
 
-/** La domanda all'orologio: tutti i blocchi da [from] (ms) in poi; l'orologio non va oltre 7 giorni. */
-fun healthRequest(from: Long): String = gb(linkedMapOf("t" to "mwhealth", "from" to from))
+/**
+ * La domanda all'orologio: tutti i blocchi da [from] in poi; l'orologio non va oltre 7 giorni. [from] è un'ora locale
+ * dell'orologio, come quelle dei blocchi: l'istante lo calcola lui, perché il suo fuso può non essere quello del telefono.
+ */
+fun healthRequest(from: LocalDateTime): String =
+    "GB({t:\"mwhealth\",from:+new Date(${from.year},${from.monthValue - 1},${from.dayOfMonth},${from.hour},${from.minute})})"
+
+/**
+ * Da dove chiedere: dal blocco dopo l'ultimo ricevuto ([last]). Se poi l'ora locale è tornata indietro (viaggio verso
+ * ovest) si riparte da quando si era chiesto l'ultima volta ([synced], nell'ora locale di adesso): quelle ore si ripetono.
+ */
+fun healthFrom(last: LocalDateTime?, synced: LocalDateTime?, now: LocalDateTime): LocalDateTime {
+    if (last == null) return now.minusDays(7)
+    val next = last.plusMinutes(10)
+    val s = synced?.let { it.truncatedTo(ChronoUnit.HOURS).plusMinutes(it.minute / 10 * 10L) }
+    return if (s != null && s < next) s else next
+}
 
 /** Misura del battito: 0 spenta, altrimenti ogni quanti minuti (gli stessi valori del menu dell'orologio). */
 val HR_CHOICES = listOf(0, 5, 10, 20, 30, 60)

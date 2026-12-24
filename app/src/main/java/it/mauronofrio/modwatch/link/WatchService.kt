@@ -57,6 +57,7 @@ class WatchService : Service() {
         }
         // Bluetooth riacceso: si riprova subito, senza aspettare il prossimo tentativo
         registerReceiver(btOn, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), RECEIVER_NOT_EXPORTED)
+        registerReceiver(timeChanged, IntentFilter(Intent.ACTION_TIMEZONE_CHANGED).apply { addAction(Intent.ACTION_TIME_CHANGED) }, RECEIVER_NOT_EXPORTED)
         scope.launch {
             WatchHub.states.map { m -> m.values.count { it.connection == Connection.CONNECTED } }.distinctUntilChanged()
                 .collect { nm.notify(ID, fixed(it)) }
@@ -85,8 +86,13 @@ class WatchService : Service() {
         }
     }
 
+    private val timeChanged = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) = WatchHub.links.values.forEach { it.timeChanged() }
+    }
+
     override fun onDestroy() {
         runCatching { unregisterReceiver(btOn) }
+        runCatching { unregisterReceiver(timeChanged) }
         WatchHub.links.values.forEach { it.close() }
         WatchHub.links.clear()
         CallMonitor.stop()

@@ -31,6 +31,10 @@ object AppSettings {
     fun stepGoal(ctx: Context, address: String) = prefs(ctx).getInt("stepGoal:$address", prefs(ctx).getInt("stepGoal", 8000))
     fun setStepGoal(ctx: Context, address: String, goal: Int) = prefs(ctx).edit().putInt("stepGoal:$address", goal).apply()
 
+    /** Quando l'orologio ha mandato l'ultima volta tutti i blocchi di salute (ms). */
+    fun healthSynced(ctx: Context, address: String): Long? = prefs(ctx).getLong("healthSynced:$address", 0).takeIf { it > 0 }
+    fun setHealthSynced(ctx: Context, address: String, at: Long) = prefs(ctx).edit().putLong("healthSynced:$address", at).apply()
+
     /** L'avviso su Gadgetbridge è già stato visto. */
     fun gadgetbridgeSeen(ctx: Context) = prefs(ctx).getBoolean("gbSeen", false)
     fun setGadgetbridgeSeen(ctx: Context) = prefs(ctx).edit().putBoolean("gbSeen", true).apply()
