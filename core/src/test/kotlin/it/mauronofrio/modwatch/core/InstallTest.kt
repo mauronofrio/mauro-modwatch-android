@@ -115,4 +115,12 @@ class InstallTest {
         assertNull(parseManifest("""{"app":"mauro-modwatch","version":"1.0.0","start":"a","files":[],
             "editor":[{"name":"a/b.js","asset":"editor-b.js","size":1,"sha256":"x"}]}"""))
     }
+
+    @Test
+    fun filesAreWrittenAsideAndSwappedTogether() {
+        assertEquals("modwatch.app.js.new", tempFile("modwatch.app.js"))
+        val js = swapQuery(linkedMapOf("modwatch.icons" to 5L, "modwatch.app.js" to 4294967295L))
+        assertTrue(js, js.contains("""[["modwatch.icons",5],["modwatch.app.js",4294967295]]"""))
+        assertTrue(js, js.contains("\".new\""))
+    }
 }

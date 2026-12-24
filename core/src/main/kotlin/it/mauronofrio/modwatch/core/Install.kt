@@ -94,6 +94,23 @@ fun unpackFiles(pack: ByteArray): Map<String, ByteArray> {
     return out
 }
 
+/** Dove si scrive un file durante l'installazione: quello in uso resta intero finché non sono arrivati tutti. */
+fun tempFile(name: String) = "$name.new"
+
+/**
+ * L'espressione che mette al loro posto i file scritti con [tempFile] ([crcs]: nome e CRC atteso): vera se alla fine
+ * sono tutti giusti. Se anche uno solo non è arrivato intero non tocca niente. È un comando solo, eseguito
+ * dall'orologio senza il telefono: un collegamento che cade non lo ferma a metà.
+ */
+fun swapQuery(crcs: Map<String, Long>): String =
+    "(function(){var S=require(\"Storage\"),l=[" + crcs.entries.joinToString(",") { "[${jsString(it.key)},${it.value}]" } + "];" +
+        // |0: sull'orologio i numeri interi hanno il segno
+        "function ok(n,c){var d=S.read(n);return d!==undefined&&(E.CRC32(d)|0)==(c|0)}" +
+        "if(!l.every(function(f){return ok(f[0]+\".new\",f[1])||ok(f[0],f[1])}))return false;" +
+        // A pezzi e passando dalla RAM (+""): copiando un file intero da flash a flash il firmware sbaglia qualche byte
+        "return l.every(function(f){var n=f[0],t=n+\".new\",i,z;if(!ok(n,f[1]))for(z=S.read(t).length,i=0;i<z;i+=1024)S.write(n,S.read(t,i,1024)+\"\",i,z);" +
+        "if(!ok(n,f[1]))return false;S.erase(t);return true})})()"
+
 fun crc32(data: ByteArray): Long = CRC32().apply { update(data) }.value
 
 /** L'espressione che dà il CRC32 di un file sull'orologio (-1 se non c'è), da confrontare con [crc32]. */
