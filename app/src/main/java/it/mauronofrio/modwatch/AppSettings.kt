@@ -35,6 +35,10 @@ object AppSettings {
     fun healthSynced(ctx: Context, address: String): Long? = prefs(ctx).getLong("healthSynced:$address", 0).takeIf { it > 0 }
     fun setHealthSynced(ctx: Context, address: String, at: Long) = prefs(ctx).edit().putLong("healthSynced:$address", at).apply()
 
+    /** Le notifiche inoltrate agli orologi e i loro numeri (NotificationRelay.save): servono dopo un riavvio dell'app. */
+    fun sentNotifications(ctx: Context): String? = prefs(ctx).getString("sentNotifications", null)
+    fun setSentNotifications(ctx: Context, s: String) = prefs(ctx).edit().putString("sentNotifications", s).apply()
+
     /** L'avviso su Gadgetbridge è già stato visto. */
     fun gadgetbridgeSeen(ctx: Context) = prefs(ctx).getBoolean("gbSeen", false)
     fun setGadgetbridgeSeen(ctx: Context) = prefs(ctx).edit().putBoolean("gbSeen", true).apply()

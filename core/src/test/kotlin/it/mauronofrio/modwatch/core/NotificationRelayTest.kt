@@ -74,4 +74,35 @@ class NotificationRelayTest {
     fun dismissFromTheWatch() {
         assertEquals(WatchMessage.NotifyAction(8, "DISMISS", null), parseLine("{\"t\":\"notify\",\"id\":8,\"n\":\"DISMISS\"}"))
     }
+
+    @Test
+    fun afterARestartNumbersAreNotReused() {
+        val a = NotificationRelay("me", firstId = 1000)
+        a.posted(n(), all); a.posted(n(key = "k2"), all)
+        // Riavvio con lo stesso orologio del telefono (o spostato indietro): si va comunque avanti
+        val b = NotificationRelay("me", firstId = 1000, saved = a.save())
+        assertEquals("k1", b.keyOf(1000))
+        assertEquals(1002, b.posted(n(key = "k3"), all)!!["id"])
+        assertEquals(1000, b.posted(n(text = "Anzi alle nove"), all)!!["id"])
+        assertNull(b.posted(n(key = "k2"), all))                       // ripubblicata uguale: già sull'orologio
+        assertEquals(mapOf("t" to "notify-", "id" to 1001), b.removed("k2"))
+    }
+
+    @Test
+    fun notificationsClosedWhileTheAppWasStoppedAreReported() {
+        val a = NotificationRelay("me", firstId = 5)
+        a.posted(n(), all); a.posted(n(key = "k2"), all)
+        val b = NotificationRelay("me", firstId = 100, saved = a.save())
+        assertEquals(listOf(mapOf("t" to "notify-", "id" to 5)), b.keepOnly(setOf("k2", "altra")))
+        assertNull(b.keyOf(5)); assertEquals("k2", b.keyOf(6))
+    }
+
+    @Test
+    fun aDamagedSaveStartsFromScratch() = assertEquals(7, NotificationRelay("me", 7, "{rotto").posted(n(), all)!!["id"])
+
+    @Test
+    fun theSaveDoesNotContainTheMessage() {
+        val r = NotificationRelay("me"); r.posted(n(), all)
+        assertEquals(false, "Giulia" in r.save() || "otto" in r.save())
+    }
 }

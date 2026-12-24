@@ -3,6 +3,8 @@ package it.mauronofrio.modwatch.notify
 import it.mauronofrio.modwatch.link.EmojiText
 import android.app.KeyguardManager
 import android.app.Notification
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.content.ComponentName
 import android.content.Context
@@ -31,12 +33,13 @@ class NotifListener : NotificationListenerService() {
 
     override fun onCreate() {
         super.onCreate()
-        relay = NotificationRelay(packageName)
+        relay = NotificationRelay(packageName, (System.currentTimeMillis() / 1000).toInt(), AppSettings.sentNotifications(this))
         instance = this
     }
 
     override fun onDestroy() {
         if (instance == this) instance = null
+        main.removeCallbacks(catchUp)
         super.onDestroy()
     }
 
@@ -47,7 +50,21 @@ class NotifListener : NotificationListenerService() {
         if (WatchStore.get(this, address)?.dismissOnPhone != false) runCatching { cancelNotification(key) }
     }
 
-    override fun onListenerConnected() = MusicMonitor.start(this)
+    override fun onListenerConnected() {
+        MusicMonitor.start(this)
+        main.removeCallbacks(catchUp)
+        main.postDelayed(catchUp, 10_000)        // all'avvio dell'app i collegamenti nascono poco dopo
+    }
+
+    /** Le notifiche chiuse mentre l'app era ferma: l'orologio lo viene a sapere adesso. */
+    private val catchUp = Runnable {
+        val active = runCatching { activeNotifications?.map { it.key }?.toSet() }.getOrNull() ?: return@Runnable
+        val gone = relay.keepOnly(active)
+        gone.forEach { WatchHub.send(gb(it)) }
+        if (gone.isNotEmpty()) AppSettings.setSentNotifications(this, relay.save())
+    }
+    private val main = Handler(Looper.getMainLooper())
+
     override fun onListenerDisconnected() = MusicMonitor.stop()
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -87,7 +104,11 @@ class NotifListener : NotificationListenerService() {
             groupSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             category = n.category,
         )
-        relay.posted(phone) { true }?.let { m -> val cmds = EmojiText.commands(m); watches.forEach { w -> cmds.forEach { WatchHub.sendTo(w.address, it) } } }
+        relay.posted(phone) { true }?.let { m ->
+            AppSettings.setSentNotifications(this, relay.save())
+            val cmds = EmojiText.commands(m)
+            watches.forEach { w -> cmds.forEach { WatchHub.sendTo(w.address, it) } }
+        }
     }
 
     /** Bloccato o con lo schermo spento: chi non sta usando il telefono. */
@@ -96,7 +117,10 @@ class NotifListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (sbn.notification.category == Notification.CATEGORY_CALL) CallMonitor.appCallRemoved(sbn.key)
-        relay.removed(sbn.key)?.let { WatchHub.send(gb(it)) }
+        relay.removed(sbn.key)?.let {
+            AppSettings.setSentNotifications(this, relay.save())
+            WatchHub.send(gb(it))
+        }
     }
 
     companion object {
