@@ -38,7 +38,7 @@ object MusicMonitor {
     private val sessions = MediaSessionManager.OnActiveSessionsChangedListener { pick(it) }
 
     private val callback = object : MediaController.Callback() {
-        override fun onMetadataChanged(metadata: MediaMetadata?) = sendInfo()
+        override fun onMetadataChanged(metadata: MediaMetadata?) { if (metadata != null) sendInfo() }   // null: sta cambiando brano
         override fun onPlaybackStateChanged(state: PlaybackState?) = sendState()
         override fun onSessionDestroyed() = pick(component?.let { msm?.getActiveSessions(it) })
     }
@@ -78,9 +78,10 @@ object MusicMonitor {
         sendInfo(); sendState()
     }
 
+    /** Il brano; senza un lettore aperto (o senza brano) l'orologio toglie il titolo che mostrava. */
     private fun sendInfo() {
-        val m = controller?.metadata ?: return
-        val cmds = EmojiText.commands(linkedMapOf(
+        val m = controller?.metadata
+        val cmds = EmojiText.commands(if (m == null) mapOf("t" to "musicinfo", "track" to "", "artist" to "") else linkedMapOf(
             "t" to "musicinfo",
             "track" to m.getString(MediaMetadata.METADATA_KEY_TITLE),
             "artist" to (m.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)),
@@ -92,17 +93,17 @@ object MusicMonitor {
     }
 
     private fun sendState() {
-        val s = controller?.playbackState ?: return
-        if (s.state == PlaybackState.STATE_PLAYING) controller?.packageName?.let {
+        val s = controller?.playbackState
+        if (s?.state == PlaybackState.STATE_PLAYING) controller?.packageName?.let {
             if (it == wanted) wanted = null
             if (it != AppSettings.lastPlayer(app) && trusted(it) && it in musicApps) AppSettings.setLastPlayer(app, it)
         }
-        val js = gb(linkedMapOf("t" to "musicstate", "state" to if (s.state == PlaybackState.STATE_PLAYING) "play" else "pause",
-            "position" to s.position / 1000))
+        val js = gb(linkedMapOf("t" to "musicstate", "state" to if (s?.state == PlaybackState.STATE_PLAYING) "play" else "pause",
+            "position" to (s?.position ?: 0) / 1000))
         if (js.substringBefore(",position") != lastState.substringBefore(",position")) { lastState = js; WatchHub.send(js) }
     }
 
-    /** Un comando dall'orologio; "info": ha appena aperto Musica e non sa che brano c'è. */
+    /** Un comando dall'orologio; "info": ha appena aperto Musica e non sa che brano c'è (o si è appena collegato). */
     fun command(ctx: Context, cmd: String) = main.post {
         if (cmd == "info") {
             lastInfo = ""; lastState = ""

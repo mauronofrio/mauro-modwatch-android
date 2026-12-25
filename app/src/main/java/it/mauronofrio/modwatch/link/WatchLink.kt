@@ -271,6 +271,7 @@ class WatchLink(private val context: Context, private val address: String) {
         WatchHub.update(address) { it.copy(connection = Connection.CONNECTED) }
         sendTime()
         queue.add(command(requestStatus()))
+        MusicMonitor.command(context, "info")          // mentre era scollegato il lettore può essere stato chiuso
         pump()
         h.postDelayed(zoneCheck, ZONE_CHECK_MS)
         health.start()
