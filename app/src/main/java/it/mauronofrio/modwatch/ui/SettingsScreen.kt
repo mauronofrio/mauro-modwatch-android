@@ -83,6 +83,8 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
+        Section(tr(R.string.music)) { PlayerItem() }
+
         WeatherSection()
 
         // Tutte con il valore sotto il titolo; i link si aprono nel browser

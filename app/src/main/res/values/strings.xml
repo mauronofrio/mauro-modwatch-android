@@ -316,4 +316,9 @@
     <string name="backup_restored">Backup restored</string>
     <string name="backup_restored_no_watch">App and health restored. For the watch, repeat with the watch connected</string>
     <string name="backup_invalid">The file is not a Mauro ModWatch backup</string>
+    <string name="music">Music</string>
+    <string name="player">Music player</string>
+    <string name="player_sub">Starts when you press Play on the watch and no player is open.</string>
+    <string name="player_auto">Automatic (last used)</string>
+    <string name="player_choose">Choose a player in the app settings</string>
 </resources>

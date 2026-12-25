@@ -314,4 +314,9 @@
     <string name="backup_restored">Sicherung wiederhergestellt</string>
     <string name="backup_restored_no_watch">App und Gesundheit wiederhergestellt. Für die Uhr mit verbundener Uhr wiederholen</string>
     <string name="backup_invalid">Die Datei ist keine Mauro-ModWatch-Sicherung</string>
+    <string name="music">Musik</string>
+    <string name="player">Musik-Player</string>
+    <string name="player_sub">Startet mit Play auf der Uhr, wenn kein Player geöffnet ist.</string>
+    <string name="player_auto">Automatisch (zuletzt verwendet)</string>
+    <string name="player_choose">Wähle einen Player in den App-Einstellungen</string>
 </resources>

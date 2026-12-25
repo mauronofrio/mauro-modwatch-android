@@ -314,4 +314,9 @@
     <string name="backup_restored">Cópia restaurada</string>
     <string name="backup_restored_no_watch">App e saúde restauradas. Para o relógio, repita com o relógio ligado</string>
     <string name="backup_invalid">O ficheiro não é uma cópia do Mauro ModWatch</string>
+    <string name="music">Música</string>
+    <string name="player">Leitor de música</string>
+    <string name="player_sub">Inicia com Play no relógio quando nenhum leitor está aberto.</string>
+    <string name="player_auto">Automático (último usado)</string>
+    <string name="player_choose">Escolha um leitor nas definições da app</string>
 </resources>

@@ -4,14 +4,19 @@ import it.mauronofrio.modwatch.link.EmojiText
 import android.content.ComponentName
 import android.content.Context
 import android.media.AudioManager
-import android.view.KeyEvent
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import it.mauronofrio.modwatch.AppSettings
+import it.mauronofrio.modwatch.R
+import it.mauronofrio.modwatch.core.OpenPlayer
 import it.mauronofrio.modwatch.core.gb
+import it.mauronofrio.modwatch.core.playerToControl
+import it.mauronofrio.modwatch.core.playerToStart
+import it.mauronofrio.modwatch.tr
 import it.mauronofrio.modwatch.link.WatchHub
 import it.mauronofrio.modwatch.notify.NotifListener
 
@@ -27,6 +32,8 @@ object MusicMonitor {
     private lateinit var app: Context
     private var lastInfo = ""
     private var lastState = ""
+    private var musicApps = emptySet<String>()       // i lettori di musica installati
+    private var wanted: String? = null               // il lettore appena avviato dall'orologio, finché non suona
 
     private val sessions = MediaSessionManager.OnActiveSessionsChangedListener { pick(it) }
 
@@ -47,15 +54,22 @@ object MusicMonitor {
         }
     }
 
+    private fun trusted(pkg: String): Boolean {
+        if (pkg !in musicApps) musicApps = PlayerApps.installed(app).filter { it.music }.map { it.pkg }.toSet()
+        return pkg in musicApps || pkg == AppSettings.player(app) || pkg == controller?.packageName
+    }
+
     fun stop() {
         runCatching { msm?.removeOnActiveSessionsChangedListener(sessions) }
         controller?.unregisterCallback(callback)
         controller = null
     }
 
-    /** Il lettore che sta suonando, o il primo attivo. */
+    /** Il lettore che sta suonando, o il primo in pausa tra quelli di musica (non un'app qualsiasi che sa parlare). */
     private fun pick(list: List<MediaController>?) {
-        val c = list?.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: list?.firstOrNull()
+        val open = list.orEmpty()
+        val c = open.firstOrNull { it.packageName == wanted }
+            ?: open.getOrNull(playerToControl(open.map { OpenPlayer(it.packageName, it.playbackState?.state == PlaybackState.STATE_PLAYING) }, ::trusted))
         if (c?.sessionToken == controller?.sessionToken) return
         controller?.unregisterCallback(callback)
         controller = c
@@ -79,6 +93,10 @@ object MusicMonitor {
 
     private fun sendState() {
         val s = controller?.playbackState ?: return
+        if (s.state == PlaybackState.STATE_PLAYING) controller?.packageName?.let {
+            if (it == wanted) wanted = null
+            if (it != AppSettings.lastPlayer(app) && trusted(it) && it in musicApps) AppSettings.setLastPlayer(app, it)
+        }
         val js = gb(linkedMapOf("t" to "musicstate", "state" to if (s.state == PlaybackState.STATE_PLAYING) "play" else "pause",
             "position" to s.position / 1000))
         if (js.substringBefore(",position") != lastState.substringBefore(",position")) { lastState = js; WatchHub.send(js) }
@@ -92,21 +110,7 @@ object MusicMonitor {
             return@post
         }
         val t = controller?.transportControls
-        // Nessun lettore attivo: il tasto multimediale va all'ultimo usato, che Android riavvia (come le cuffie)
-        if (t == null) {
-            val key = when (cmd) {
-                "play", "playpause" -> KeyEvent.KEYCODE_MEDIA_PLAY
-                "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
-                "previous" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
-                else -> null
-            }
-            if (key != null) {
-                val am = ctx.getSystemService(AudioManager::class.java)
-                am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
-                am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
-                return@post
-            }
-        }
+        if (t == null && cmd in listOf("play", "playpause", "next", "previous")) return@post startPlayer(ctx)
         when (cmd) {
             "play" -> t?.play()
             "pause" -> t?.pause()
@@ -119,5 +123,29 @@ object MusicMonitor {
                 AudioManager.FLAG_SHOW_UI
             )
         }
+    }
+
+    /** Nessun lettore pronto: si avvia quello scelto nelle impostazioni (o l'ultimo usato), mai uno a caso. */
+    private fun startPlayer(ctx: Context) {
+        val pkg = playerToStart(AppSettings.player(ctx), AppSettings.lastPlayer(ctx), PlayerApps.installed(ctx))
+        if (pkg == null) {
+            WatchHub.send(gb(linkedMapOf("t" to "musicinfo", "track" to tr(R.string.player_choose), "artist" to "")))
+            WatchHub.send(gb(linkedMapOf("t" to "musicstate", "state" to "pause")))
+            return
+        }
+        if (wanted == pkg) return                    // sta già partendo
+        wanted = pkg
+        PlayerApps.play(ctx, pkg)
+        // Il lettore c'è ma non suona: gli si ripete Play; se non c'è, lo si apre
+        main.postDelayed({
+            if (wanted != pkg) return@postDelayed
+            val c = controller?.takeIf { it.packageName == pkg }
+            if (c != null) c.transportControls.play() else PlayerApps.open(ctx, pkg)
+        }, 6_000)
+        main.postDelayed({
+            if (wanted != pkg) return@postDelayed
+            controller?.takeIf { it.packageName == pkg }?.transportControls?.play()
+            wanted = null
+        }, 12_000)
     }
 }

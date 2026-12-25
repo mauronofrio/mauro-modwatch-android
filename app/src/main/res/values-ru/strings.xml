@@ -314,4 +314,9 @@
     <string name="backup_restored">Копия восстановлена</string>
     <string name="backup_restored_no_watch">Приложение и здоровье восстановлены. Для часов повторите с подключёнными часами</string>
     <string name="backup_invalid">Файл не является копией Mauro ModWatch</string>
+    <string name="music">Музыка</string>
+    <string name="player">Музыкальный плеер</string>
+    <string name="player_sub">Запускается кнопкой Play на часах, если ни один плеер не открыт.</string>
+    <string name="player_auto">Автоматически (последний)</string>
+    <string name="player_choose">Выберите плеер в настройках приложения</string>
 </resources>

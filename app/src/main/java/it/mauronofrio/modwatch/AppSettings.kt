@@ -12,6 +12,12 @@ object AppSettings {
     fun threshold(ctx: Context) = prefs(ctx).getInt("threshold", 15)
     fun setThreshold(ctx: Context, t: Int) = prefs(ctx).edit().putInt("threshold", t).apply()
 
+    /** Il lettore di musica scelto per quando nessuno è aperto (null: automatico) e l'ultimo usato. */
+    fun player(ctx: Context): String? = prefs(ctx).getString("player", null)
+    fun setPlayer(ctx: Context, pkg: String?) = prefs(ctx).edit().putString("player", pkg).apply()
+    fun lastPlayer(ctx: Context): String? = prefs(ctx).getString("lastPlayer", null)
+    fun setLastPlayer(ctx: Context, pkg: String) = prefs(ctx).edit().putString("lastPlayer", pkg).apply()
+
     // Meteo: acceso di serie; il luogo è una città scelta o la posizione del telefono
     data class Place(val name: String?, val lat: Double, val lon: Double, val fromLocation: Boolean)
     fun weather(ctx: Context) = prefs(ctx).getBoolean("weather", true)

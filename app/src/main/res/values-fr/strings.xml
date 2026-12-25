@@ -314,4 +314,9 @@
     <string name="backup_restored">Sauvegarde restaurée</string>
     <string name="backup_restored_no_watch">App et santé restaurées. Pour la montre, recommencez montre connectée</string>
     <string name="backup_invalid">Le fichier n\'est pas une sauvegarde Mauro ModWatch</string>
+    <string name="music">Musique</string>
+    <string name="player">Lecteur de musique</string>
+    <string name="player_sub">Démarre avec Play sur la montre quand aucun lecteur n\'est ouvert.</string>
+    <string name="player_auto">Automatique (dernier utilisé)</string>
+    <string name="player_choose">Choisissez un lecteur dans les réglages de l\'app</string>
 </resources>

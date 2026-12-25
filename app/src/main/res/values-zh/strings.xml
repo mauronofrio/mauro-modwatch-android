@@ -314,4 +314,9 @@
     <string name="backup_restored">备份已恢复</string>
     <string name="backup_restored_no_watch">已恢复应用和健康数据。手表部分请在手表连接时重试</string>
     <string name="backup_invalid">该文件不是 Mauro ModWatch 备份</string>
+    <string name="music">音乐</string>
+    <string name="player">音乐播放器</string>
+    <string name="player_sub">没有打开播放器时，在手表上按播放键会启动它。</string>
+    <string name="player_auto">自动（上次使用的）</string>
+    <string name="player_choose">请在应用设置中选择播放器</string>
 </resources>

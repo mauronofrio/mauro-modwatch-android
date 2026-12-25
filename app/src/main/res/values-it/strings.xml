@@ -314,4 +314,9 @@
     <string name="backup_restored">Backup ripristinato</string>
     <string name="backup_restored_no_watch">Ripristinati app e salute. Per l\'orologio ripeti con l\'orologio collegato</string>
     <string name="backup_invalid">Il file non è un backup di Mauro ModWatch</string>
+    <string name="music">Musica</string>
+    <string name="player">Lettore di musica</string>
+    <string name="player_sub">Si avvia con Play sull\'orologio quando nessun lettore è aperto.</string>
+    <string name="player_auto">Automatico (l\'ultimo usato)</string>
+    <string name="player_choose">Scegli il lettore nelle impostazioni dell\'app</string>
 </resources>

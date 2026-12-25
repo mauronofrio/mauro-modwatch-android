@@ -314,4 +314,9 @@
     <string name="backup_restored">バックアップを復元しました</string>
     <string name="backup_restored_no_watch">アプリと健康データを復元しました。時計の分は時計を接続して再度実行してください</string>
     <string name="backup_invalid">このファイルは Mauro ModWatch のバックアップではありません</string>
+    <string name="music">音楽</string>
+    <string name="player">音楽プレーヤー</string>
+    <string name="player_sub">プレーヤーが開いていないとき、時計の再生ボタンで起動します。</string>
+    <string name="player_auto">自動（最後に使用）</string>
+    <string name="player_choose">アプリの設定でプレーヤーを選択</string>
 </resources>
