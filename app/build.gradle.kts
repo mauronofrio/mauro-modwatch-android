@@ -10,7 +10,7 @@ android {
         applicationId = "it.mauronofrio.modwatch"
         minSdk = 31
         targetSdk = 36
-        versionName = "1.1.0"
+        versionName = "1.2.0"
         // Dal nome: 1.2.3 -> 10203, così ogni versione pubblicata ha un numero più alto della precedente
         versionCode = versionName!!.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }
     }
