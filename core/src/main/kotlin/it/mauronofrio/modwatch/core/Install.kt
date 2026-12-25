@@ -115,3 +115,12 @@ fun crc32(data: ByteArray): Long = CRC32().apply { update(data) }.value
 
 /** L'espressione che dà il CRC32 di un file sull'orologio (-1 se non c'è), da confrontare con [crc32]. */
 fun crcQuery(name: String) = "(d=>d===undefined?-1:E.CRC32(d))(require(\"Storage\").read(${jsString(name)}))"
+
+/** Chiede a ModWatch il Bluetooth veloce per un trasferimento; le versioni che non lo sanno fare lo ignorano. */
+const val FAST_LINK = "global.mwFast&&mwFast()"
+
+/** L'intervallo tra un pacchetto e l'altro, in unità di 1,25 ms; 0 se ModWatch non lo regola (decide il firmware). */
+const val LINK_SPEED = "global.mwFast?NRF.getSecurityStatus().connectionInterval:0"
+
+/** Vero se la risposta a [LINK_SPEED] permette un trasferimento veloce (o se non c'è da aspettare). */
+fun isFastLink(reply: String?) = (reply?.toIntOrNull() ?: 0) <= 40

@@ -46,7 +46,7 @@ Lo schermo dell'orologio è piccolo: lo storico di passi, battito e sonno si leg
 
 ### Recupero dal telefono
 
-- Il telefono chiede i blocchi **ogni 20 minuti** mentre è collegato, e subito dopo ogni collegamento.
+- Il telefono chiede i blocchi **ogni 20 minuti** mentre è collegato, e subito dopo ogni collegamento. Lo fa appena arriva lo stato dell'orologio (ogni 20 minuti), così la radio si sveglia una volta sola.
 - Domanda: "tutti i blocchi da questo istante in poi" (l'inizio dell'ultimo blocco ricevuto, o 7 giorni fa se non ha niente).
 - Risposta (mia scelta, il formato preciso lo decide chi costruisce): un messaggio per giorno con i byte grezzi del giorno a partire dal primo blocco chiesto, in base64 (un giorno pieno sono 1440 byte, circa 1920 caratteri: sta sotto il limite di 4096 per riga del telefono), più un messaggio finale che chiude la risposta. Si leggono i file direttamente, come fa oggi `eachBlock`, non con `require("health")`, che crea un oggetto per blocco ed è lento.
 - Il telefono interpreta il formato `HEALTH2` nel modulo `core` (Kotlin puro, con test): passi, battito minimo e massimo, movimento, attività (sveglio, leggero, profondo). Blocchi vuoti (`FF`) ignorati; battito sotto 31 = non misurato, come sull'orologio.

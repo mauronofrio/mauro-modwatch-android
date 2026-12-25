@@ -24,6 +24,9 @@ import it.mauronofrio.modwatch.core.Flow
 import it.mauronofrio.modwatch.core.Protocol
 import it.mauronofrio.modwatch.core.RxParser
 import it.mauronofrio.modwatch.core.TxQueue
+import it.mauronofrio.modwatch.core.FAST_LINK
+import it.mauronofrio.modwatch.core.LINK_SPEED
+import it.mauronofrio.modwatch.core.isFastLink
 import it.mauronofrio.modwatch.core.WatchMessage
 import it.mauronofrio.modwatch.core.command
 import it.mauronofrio.modwatch.core.parseLine
@@ -32,6 +35,7 @@ import it.mauronofrio.modwatch.core.setTime
 import it.mauronofrio.modwatch.core.watchZone
 import it.mauronofrio.modwatch.core.query
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import android.bluetooth.BluetoothStatusCodes
 import android.os.Looper
@@ -95,7 +99,25 @@ class WatchLink(private val context: Context, private val address: String) {
     private val nextId = AtomicInteger(1)
 
     /** Comando dell'installazione: passa anche quando gli altri sono fermi. */
-    internal fun sendInstall(js: String) = sendNow(js)
+    internal fun sendInstall(js: String): Boolean {
+        fast()
+        return sendNow(js)
+    }
+
+    @Volatile private var fastAt = 0L
+
+    /**
+     * Da chiamare prima di trasferire dei file: ModWatch tiene il Bluetooth lento per consumare meno, e qui gli si
+     * chiede di accelerare. L'orologio torna lento da solo dopo due minuti, quindi nei lavori lunghi si ripete.
+     */
+    internal fun fast() {
+        val now = SystemClock.elapsedRealtime()
+        if (fastAt != 0L && now - fastAt < 60_000) return
+        fastAt = now
+        sendNow(FAST_LINK)
+        // Anche dal lato del telefono: per mezzo minuto dopo un cambio l'orologio non può chiederne un altro
+        h.post { gatt?.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) }
+    }
 
     /**
      * Chiede all'orologio il valore di un'espressione e ne aspetta la risposta (testo JSON).
@@ -111,6 +133,18 @@ class WatchLink(private val context: Context, private val address: String) {
             return withTimeoutOrNull(timeoutMs) { d.await() }
         } finally {
             waiting.remove(id)
+        }
+    }
+
+    /**
+     * Come [fast], ma aspetta che la velocità sia davvero alta. Serve prima di un'installazione: azzerando
+     * l'orologio i suoi nuovi tentativi andrebbero persi e resterebbe lento fino alla fine (minuti).
+     */
+    internal suspend fun waitFast() {
+        fast()
+        repeat(15) {
+            if (isFastLink(ask(LINK_SPEED))) return
+            delay(3000)
         }
     }
 
@@ -170,6 +204,7 @@ class WatchLink(private val context: Context, private val address: String) {
         health.stop()
         queue.interrupt()             // i comandi non ancora inviati restano per il prossimo collegamento
         rxParser.reset()
+        fastAt = 0
     }
 
     private fun pump() {
@@ -208,7 +243,10 @@ class WatchLink(private val context: Context, private val address: String) {
         if (installing) r.lines.forEach { Log.d(TAG, "RX $it") }
         if (installing && r.flow != null) Log.d(TAG, "Flusso ${r.flow}")
         for (line in r.lines) when (val m = parseLine(line)) {
-            is WatchMessage.Status -> WatchHub.update(address) { it.copy(battery = m.battery, charging = m.charging) }
+            is WatchMessage.Status -> {
+                WatchHub.update(address) { it.copy(battery = m.battery, charging = m.charging) }
+                health.onStatus()
+            }
             // ModWatch, collegandosi, manda la sua versione senza quella dell'app: non deve cancellare quella nota
             is WatchMessage.Version -> WatchHub.update(address) { it.copy(firmware = m.firmware, modwatch = m.modwatch ?: it.modwatch, versionKnown = true) }
             is WatchMessage.Reply -> waiting.remove(m.id)?.complete(m.value)

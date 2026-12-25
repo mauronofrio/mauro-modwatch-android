@@ -123,4 +123,12 @@ class InstallTest {
         assertTrue(js, js.contains("""[["modwatch.icons",5],["modwatch.app.js",4294967295]]"""))
         assertTrue(js, js.contains("\".new\""))
     }
+
+    @Test
+    fun anInstallWaitsForTheFastLinkOnlyWhenModWatchKeepsItSlow() {
+        assertEquals(false, isFastLink("160"))
+        assertEquals(true, isFastLink("7"))
+        assertEquals(true, isFastLink("0"))
+        assertEquals(true, isFastLink(null))
+    }
 }

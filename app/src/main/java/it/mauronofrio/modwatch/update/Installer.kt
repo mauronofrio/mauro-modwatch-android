@@ -26,6 +26,7 @@ object Installer {
         link.installing = true
         try {
             progress(0f, tr(R.string.stopping_app))
+            link.waitFast()
             link.sendInstall("reset()")
             delay(1500)
             val now = System.currentTimeMillis()

@@ -198,3 +198,6 @@ fun sleepByMonth(blocks: List<HealthBlock>, year: Int): IntArray {
         if (n.isEmpty()) 0 else n.sumOf { it.deep + it.light } / n.size
     }
 }
+
+/** Vero se, passati [sinceMs] dall'ultima richiesta dei dati di salute, conviene approfittare di un messaggio dell'orologio. */
+fun healthDue(sinceMs: Long) = sinceMs >= 5 * 60_000L

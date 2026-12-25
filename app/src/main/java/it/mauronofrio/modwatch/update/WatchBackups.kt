@@ -95,6 +95,7 @@ object WatchBackups {
         val out = java.io.ByteArrayOutputStream()
         var off = 0
         while (off < size) {
+            link.fast()
             val js = link.ask("btoa($f,$off,$CHUNK))") ?: error(tr(R.string.no_response))
             val part = decodeBase64Reply(js) ?: error(tr(R.string.no_response))
             if (part.isEmpty()) break

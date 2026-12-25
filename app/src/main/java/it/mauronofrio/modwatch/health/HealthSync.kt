@@ -2,11 +2,13 @@ package it.mauronofrio.modwatch.health
 
 import android.content.Context
 import android.os.Handler
+import android.os.SystemClock
 import android.util.Log
 import it.mauronofrio.modwatch.AppSettings
 import it.mauronofrio.modwatch.core.HealthBlock
 import it.mauronofrio.modwatch.core.WatchMessage
 import it.mauronofrio.modwatch.core.decodeDay
+import it.mauronofrio.modwatch.core.healthDue
 import it.mauronofrio.modwatch.core.healthFrom
 import it.mauronofrio.modwatch.core.healthRequest
 import it.mauronofrio.modwatch.link.WatchLink
@@ -25,6 +27,7 @@ import kotlinx.coroutines.launch
 class HealthSync(private val context: Context, private val address: String, private val link: WatchLink, private val h: Handler) {
     private var pending: MutableList<HealthBlock>? = null
     private var asked = 0L
+    private var ranAt = 0L          // orologio che non si ferma quando il telefono dorme
 
     private val tick = object : Runnable {
         override fun run() {
@@ -32,6 +35,7 @@ class HealthSync(private val context: Context, private val address: String, priv
             if (pending != null) return
             if (link.installing) return
             asked = System.currentTimeMillis()
+            ranAt = SystemClock.elapsedRealtime()
             val synced = AppSettings.healthSynced(context, address)
                 ?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
             val from = healthFrom(HealthDb.get(context).last(address), synced, LocalDateTime.now())
@@ -48,7 +52,19 @@ class HealthSync(private val context: Context, private val address: String, priv
         h.postDelayed(tick, FIRST_MS)
     }
 
+    /**
+     * L'orologio manda il suo stato ogni 20 minuti, appena chiuso un blocco: se è quasi ora si chiede adesso, così
+     * lo scambio è uno solo. Funziona anche quando il telefono dorme e i suoi timer sono fermi.
+     */
+    fun onStatus() {
+        if (ranAt == 0L || !healthDue(SystemClock.elapsedRealtime() - ranAt)) return
+        h.removeCallbacks(tick)
+        // Il blocco appena chiuso viene scritto un attimo dopo
+        h.postDelayed(tick, FIRST_MS)
+    }
+
     fun stop() {
+        ranAt = 0
         h.removeCallbacks(tick)
         h.removeCallbacks(giveUp)
         pending = null
@@ -74,7 +90,7 @@ class HealthSync(private val context: Context, private val address: String, priv
 
     companion object {
         private const val TAG = "HealthSync"
-        const val EVERY_MS = 20 * 60_000L
+        const val EVERY_MS = 21 * 60_000L        // di solito prima arriva lo stato (onStatus)
         private const val FIRST_MS = 5_000L
         private const val WAIT_MS = 60_000L
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

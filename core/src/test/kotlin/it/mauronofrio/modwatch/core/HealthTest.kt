@@ -128,4 +128,10 @@ class HealthTest {
         // Ultimo blocco alle 15:00 di Roma; atterrando a New York l'ultima richiesta riuscita era alle 9:15 locali
         assertEquals(day.atTime(9, 10), healthFrom(day.atTime(15, 0), day.atTime(9, 15), day.atTime(17, 0)))
     }
+
+    @Test
+    fun healthTravelsWithTheWatchStatusUnlessJustAsked() {
+        assertEquals(false, healthDue(60_000L))
+        assertEquals(true, healthDue(20 * 60_000L - 10_000))
+    }
 }
